@@ -147,8 +147,9 @@
            The source painting is vertical. Two deliberately cropped instances
            place its pine at left and main peak at right, creating the wide
            catalogue-stage composition without altering the source artwork.
-           Both ./ and ../ URLs are present so the same single-file page works
-           in the deployed repo root and when Publish/index.html is opened locally.
+           CHANGE HERO-SEAMLESS: 兩段山水改由 .hero-art 獨立圖層承載並以 mask 淡出，樣式見檔尾。
+           原本同一張 .bg-layer 疊 4 個 url()，圖寬只有 477–520px，寬螢幕中央露出垂直硬邊；
+           ../ 備援在正式站解析到網域根目錄，每次載入固定 404 四次，已移除（部署只有 ./）。
            ========================================================= */
         .bg-layer {
             position: absolute;
@@ -156,14 +157,7 @@
             height: 460px;
             z-index: -2;
             pointer-events: none;
-            background:
-                linear-gradient(180deg, rgba(247, 244, 237, 0.14) 0%, rgba(247, 244, 237, 0.18) 56%, var(--paper) 100%),
-                radial-gradient(ellipse at 50% 48%, rgba(247, 244, 237, 0.94) 0 18%, rgba(247, 244, 237, 0.74) 36%, rgba(247, 244, 237, 0.12) 67%, transparent 78%),
-                url('./seedream-4.0_Optimized_Refinement_Prompt_Seamless_Digital_Background_1.5_._Enhance_this_maste-0.webp') left bottom / auto 1660px no-repeat,
-                url('../seedream-4.0_Optimized_Refinement_Prompt_Seamless_Digital_Background_1.5_._Enhance_this_maste-0.webp') left bottom / auto 1660px no-repeat,
-                url('./seedream-4.0_Optimized_Refinement_Prompt_Seamless_Digital_Background_1.5_._Enhance_this_maste-0.webp') right top / auto 1510px no-repeat,
-                url('../seedream-4.0_Optimized_Refinement_Prompt_Seamless_Digital_Background_1.5_._Enhance_this_maste-0.webp') right top / auto 1510px no-repeat,
-                var(--paper);
+            background: var(--paper);
             filter: none;
         }
         /* Paper grain is now a quiet Hero finish, not a page-wide atmosphere. */
@@ -688,20 +682,10 @@
             background: var(--paper-500);  /* warm tone during image load */
             flex-shrink: 0;
         }
-        /* R9 CATALOGUE PLATE: a single quiet inner rule gives inconsistent
-           source photography one shared exhibition frame without recolouring it. */
-        .img-box::after {
-            content: '';
-            position: absolute;
-            inset: 14px;
-            border: 1px solid rgba(247, 244, 237, 0.72);
-            box-shadow: 0 0 0 1px rgba(44, 44, 44, 0.055);
-            pointer-events: none;
-            z-index: 2;
-        }
         .antique-img {
             width: 100%; height: 100%;
-            object-fit: cover;
+            /* CHANGE OBJECT-WHOLE: 器物一律完整顯示。實測 63 張 45 張直幅、18 張橫幅，cover 會切掉器物。 */
+            object-fit: contain;
             filter: brightness(0.93);  /* DP-005: no sepia — preserve original glaze colours */
             transition: filter var(--dur-brand) var(--ease-out);
         }
@@ -1127,7 +1111,6 @@
             width: 100%;
             height: 268px;
         }
-        .card--catalogue .img-box::after { inset: 10px; }
         .card--catalogue .info-box,
         .card--catalogue.card--portrait .info-box,
         .card--catalogue.card--landscape .info-box,
@@ -2123,12 +2106,7 @@
             .header-nav a::after { bottom: 8px; right: auto; width: 32px; }
             .bg-layer {
                 height: 330px;
-                background:
-                    linear-gradient(180deg, rgba(247, 244, 237, 0.04) 0%, rgba(247, 244, 237, 0.2) 48%, rgba(247, 244, 237, 0.96) 94%, var(--paper) 100%),
-                    radial-gradient(ellipse at 50% 66%, rgba(247, 244, 237, 0.84) 0 18%, rgba(247, 244, 237, 0.32) 50%, transparent 76%),
-                    url('./seedream-4.0_Optimized_Refinement_Prompt_Seamless_Digital_Background_1.5_._Enhance_this_maste-0.webp') center top / auto 1120px no-repeat,
-                    url('../seedream-4.0_Optimized_Refinement_Prompt_Seamless_Digital_Background_1.5_._Enhance_this_maste-0.webp') center top / auto 1120px no-repeat,
-                    var(--paper);
+                background: var(--paper);
             }
             .hero-mist { height: 330px; }
             .hero-panel {
@@ -2197,7 +2175,6 @@
                 height: 260px !important;
                 flex-shrink: 0;
             }
-            .img-box::after { inset: 10px; }
             .card--feature   .img-box { height: 340px !important; }
             .card--portrait  .img-box { height: 300px !important; }
             .card--landscape .img-box { height: 220px !important; }
@@ -2421,14 +2398,6 @@
             border-color: rgba(247, 244, 237, 0.72);
             box-shadow: 0 28px 70px rgba(0, 0, 0, 0.32);
         }
-        .modal-image-plate::after {
-            content: '';
-            position: absolute;
-            inset: 10px;
-            border: 1px solid rgba(196, 154, 69, 0.22);
-            pointer-events: none;
-            z-index: 2;
-        }
         .modal-stage-index {
             top: 26px;
             right: 28px;
@@ -2579,7 +2548,6 @@
                 width: calc(100% - 34px);
                 height: calc(100% - 22px);
             }
-            .modal-image-plate::after { inset: 7px; }
             .modal-stage-index { top: 14px; right: 16px; }
             .modal-close { top: 10px; left: 10px; }
             .modal-nav {
@@ -2684,14 +2652,7 @@
         .hero-mist,
         .hero-panel { height: 430px; }
         .bg-layer {
-            background:
-                linear-gradient(180deg, rgba(247, 244, 237, 0.08) 0%, rgba(247, 244, 237, 0.14) 58%, var(--paper) 100%),
-                radial-gradient(ellipse at 50% 48%, rgba(247, 244, 237, 0.82) 0 12%, rgba(247, 244, 237, 0.54) 31%, rgba(247, 244, 237, 0.14) 58%, transparent 72%),
-                url('./seedream-4.0_Optimized_Refinement_Prompt_Seamless_Digital_Background_1.5_._Enhance_this_maste-0.webp') left bottom / auto 1560px no-repeat,
-                url('../seedream-4.0_Optimized_Refinement_Prompt_Seamless_Digital_Background_1.5_._Enhance_this_maste-0.webp') left bottom / auto 1560px no-repeat,
-                url('./seedream-4.0_Optimized_Refinement_Prompt_Seamless_Digital_Background_1.5_._Enhance_this_maste-0.webp') right top / auto 1430px no-repeat,
-                url('../seedream-4.0_Optimized_Refinement_Prompt_Seamless_Digital_Background_1.5_._Enhance_this_maste-0.webp') right top / auto 1430px no-repeat,
-                var(--paper);
+            background: var(--paper);
         }
         /* A low-opacity third crop bridges the two stronger side panels. It
            reads as atmospheric depth, not as another scenic focal point. */
@@ -2701,8 +2662,7 @@
             inset: 88px 19% 0;
             background:
                 linear-gradient(180deg, rgba(247, 244, 237, 0.54), rgba(247, 244, 237, 0.18) 52%, rgba(247, 244, 237, 0.82)),
-                url('./seedream-4.0_Optimized_Refinement_Prompt_Seamless_Digital_Background_1.5_._Enhance_this_maste-0.webp') center 44% / cover no-repeat,
-                url('../seedream-4.0_Optimized_Refinement_Prompt_Seamless_Digital_Background_1.5_._Enhance_this_maste-0.webp') center 44% / cover no-repeat;
+                url('./seedream-4.0_Optimized_Refinement_Prompt_Seamless_Digital_Background_1.5_._Enhance_this_maste-0.webp') center 44% / cover no-repeat;
             opacity: 0.12;
             filter: grayscale(0.18) saturate(0.76) contrast(0.88);
             -webkit-mask-image: radial-gradient(ellipse 74% 86% at 50% 50%, #000 0 32%, rgba(0,0,0,0.68) 54%, transparent 82%);
@@ -2772,12 +2732,7 @@
             .hero-mist,
             .hero-panel { height: 330px; }
             .bg-layer {
-                background:
-                    linear-gradient(180deg, rgba(247, 244, 237, 0.06) 0%, rgba(247, 244, 237, 0.20) 48%, rgba(247, 244, 237, 0.96) 94%, var(--paper) 100%),
-                    radial-gradient(ellipse at 50% 66%, rgba(247, 244, 237, 0.78) 0 16%, rgba(247, 244, 237, 0.30) 48%, transparent 76%),
-                    url('./seedream-4.0_Optimized_Refinement_Prompt_Seamless_Digital_Background_1.5_._Enhance_this_maste-0.webp') center top / auto 1120px no-repeat,
-                    url('../seedream-4.0_Optimized_Refinement_Prompt_Seamless_Digital_Background_1.5_._Enhance_this_maste-0.webp') center top / auto 1120px no-repeat,
-                    var(--paper);
+                background: var(--paper);
             }
             .bg-layer::before {
                 inset: 72px 8% 0;
@@ -2878,10 +2833,6 @@
             filter: brightness(0.93) blur(20px);
         }
         .info-box { background: rgba(251, 249, 243, 0.96); }
-        .img-box::after {
-            border-color: rgba(247, 244, 237, 0.78);
-            box-shadow: 0 0 0 1px rgba(44, 44, 44, 0.045);
-        }
 
         .item-name {
             letter-spacing: 0.018em;
@@ -3208,6 +3159,156 @@
         .svg-display-text {
             font-family: '標楷體', 'DFKai-SB', 'BiauKai', 'Kaiti TC', 'STKaiti', 'KaiTi', 'Noto Serif TC', Georgia, serif;
         }
+
+        /* =========================================================
+           2026-11 版面修正層（放在檔尾：前面各 phase 有 !important 高度規則）
+           ========================================================= */
+        /* CHANGE HERO-SEAMLESS: 山水各自淡入宣紙，不再有矩形邊界；寬螢幕等比放大，中央留白才像構圖。 */
+        .hero-mist {
+            background: radial-gradient(ellipse at 50% 48%, rgba(247, 244, 237, 0.82) 0 12%, rgba(247, 244, 237, 0.54) 31%, rgba(247, 244, 237, 0.14) 58%, transparent 72%);
+        }
+        .hero-art {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: clamp(520px, 36vw, 760px);
+            background-image:
+                linear-gradient(180deg, rgba(247, 244, 237, 0.08) 0%, rgba(247, 244, 237, 0.14) 58%, var(--paper) 100%),
+                url('./seedream-4.0_Optimized_Refinement_Prompt_Seamless_Digital_Background_1.5_._Enhance_this_maste-0.webp');
+            background-repeat: no-repeat;
+            background-size: 100% 100%, 100% auto;
+        }
+        .hero-art--pine {
+            left: 0;
+            background-position: 0 0, left bottom;
+            -webkit-mask-image: linear-gradient(90deg, #000 0 58%, transparent 100%);
+            mask-image: linear-gradient(90deg, #000 0 58%, transparent 100%);
+        }
+        .hero-art--peak {
+            right: 0;
+            background-position: 0 0, right top;
+            -webkit-mask-image: linear-gradient(270deg, #000 0 58%, transparent 100%);
+            mask-image: linear-gradient(270deg, #000 0 58%, transparent 100%);
+        }
+        @media (max-width: 768px) {
+            .hero-art--pine { display: none; }
+            .hero-art--peak {
+                left: 50%;
+                right: auto;
+                width: 100%;
+                transform: translateX(-50%);
+                background-position: 0 0, center top;
+                -webkit-mask-image: none;
+                mask-image: none;
+            }
+        }
+        @media (min-width: 481px) and (max-width: 768px) {
+            .hero-art--peak {
+                width: 520px;
+                -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 24%, #000 76%, transparent 100%);
+                mask-image: linear-gradient(90deg, transparent 0, #000 24%, #000 76%, transparent 100%);
+            }
+        }
+
+        /* CHANGE OBJECT-WHOLE: 方形襯底同時容納直幅與橫幅，器物不裁切；金框移除，照片不再被裝飾壓住。 */
+        .card--catalogue .img-box,
+        .card--catalogue.card--portrait .img-box,
+        .card--catalogue.card--landscape .img-box,
+        .card--catalogue.card--feature .img-box {
+            height: auto !important;
+            aspect-ratio: 1 / 1;
+        }
+        .skeleton-card--catalogue .skeleton-img {
+            height: auto !important;
+            aspect-ratio: 1 / 1;
+        }
+        .modal-image-plate {
+            width: min(92%, 900px);
+            height: min(84%, 760px);
+            border: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        /* CHANGE OBJECT-WHOLE: 首件大圖隨文字欄等高，消除圖片下方多出的一條空白。 */
+        @media (min-width: 769px) {
+            .card--lead .img-box,
+            .card--lead.card--portrait .img-box,
+            .card--lead.card--landscape .img-box,
+            .card--lead.card--feature .img-box {
+                height: auto;
+                min-height: 420px;
+                align-self: stretch;
+            }
+            .card--lead .antique-img { position: absolute; inset: 0; }
+        }
+
+        /* CHANGE TABLET-GRID: 600–768px 改雙欄（原單欄滿版，約 29,000px 長且圖片過度放大）。 */
+        @media (min-width: 600px) and (max-width: 768px) {
+            .gallery-container {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 20px;
+            }
+            .card--lead .img-box,
+            .card--lead.card--portrait .img-box,
+            .card--lead.card--landscape .img-box,
+            .card--lead.card--feature .img-box { height: 420px !important; }
+            .skeleton-card--lead .skeleton-img { height: 420px !important; }
+        }
+        /* CHANGE TABLET-GRID: 手機維持單欄，圖框 5:4、箭頭併入規格行，每張卡少一條空白列。 */
+        @media (max-width: 599px) {
+            .card--catalogue .img-box,
+            .card--catalogue.card--portrait .img-box,
+            .card--catalogue.card--landscape .img-box,
+            .card--catalogue.card--feature .img-box { aspect-ratio: 5 / 4; }
+            .skeleton-card--catalogue .skeleton-img { aspect-ratio: 5 / 4; }
+            .card--catalogue .info-box,
+            .card--catalogue.card--portrait .info-box,
+            .card--catalogue.card--landscape .info-box,
+            .card--catalogue.card--feature .info-box {
+                min-height: 0;
+                padding: 14px 15px 14px !important;
+            }
+            .card--catalogue .item-era,
+            .card--catalogue.card--feature .item-era { margin-bottom: 6px; }
+            .card--catalogue .item-name,
+            .card--catalogue.card--feature .item-name { margin-bottom: 8px; }
+            .card--catalogue .material-badges { padding-top: 8px; padding-right: 40px; min-height: 28px; align-items: center; }
+        }
+
+        /* CHANGE CHROME-CLEAR: 手機與平板把進度尺收進 16px 側邊留白，移除印章；
+           原本印章壓在漢堡選單上、尺身穿過卡片。回頂鈕不再蓋住頁尾文字。 */
+        @media (max-width: 768px) {
+            #scroll-seal { display: none; }
+            #scroll-progress-wrap {
+                top: 84px;
+                right: calc(6px + env(safe-area-inset-right));
+            }
+            .site-footer { padding-right: 76px; padding-left: 76px; }
+        }
+
+        /* CHANGE TYPE-FLOOR-12: 介面字級地板由 11px 提到 12px，規格與導覽 13–14px。
+           買家年齡層偏高，11px 金褐小字在手機上太吃力；只動字級，不動色彩與版面結構。
+           JIBAO XUAN 屬於標誌的一部分，單獨維持 11px。 */
+        .brand-latin { font-size: 0.6875rem; }
+        .header-nav a { font-size: 0.875rem; }
+        .cat-count,
+        .story-more,
+        .card--catalogue .material-badges::before,
+        #modalStageCategory,
+        .modal-stage-index,
+        .modal-dossier-head,
+        .modal-fact dt,
+        .modal-action-caption,
+        .modal-zoom-hint { font-size: 0.75rem; }
+        .item-era,
+        .card--catalogue .item-era,
+        .card--catalogue.card--feature .item-era,
+        .badge,
+        .card--catalogue .badge,
+        .card-detail-link,
+        .contact-note,
+        .site-footer { font-size: 0.8125rem; }
     </style>
 </head>
 
@@ -3221,7 +3322,10 @@
 
     <div class="page-wrapper">
         <!-- Hero landscape is decorative and deliberately ends before the catalogue. -->
-        <div class="bg-layer" aria-hidden="true"></div>
+        <div class="bg-layer" aria-hidden="true">
+            <div class="hero-art hero-art--pine"></div>
+            <div class="hero-art hero-art--peak"></div>
+        </div>
         <div class="hero-mist" aria-hidden="true">
             <span class="hero-mist-band hero-mist-band--far"></span>
             <span class="hero-mist-band hero-mist-band--near"></span>
@@ -3716,7 +3820,7 @@
         const DRIVE_THUMBNAIL_WIDTHS = [480, 720, 1000, 1400, 2000];
         const CARD_IMAGE_SIZES = {
             lead: '(max-width: 768px) calc(100vw - 32px), (max-width: 1200px) calc(54vw - 43px), 708px',
-            catalogue: '(max-width: 768px) calc(100vw - 32px), (max-width: 1200px) calc((100vw - 104px) / 2), 290px'
+            catalogue: '(max-width: 599px) calc(100vw - 32px), (max-width: 768px) calc((100vw - 52px) / 2), (max-width: 1200px) calc((100vw - 104px) / 2), 290px'
         };
         function driveThumbnailUrl(fileId, width) {
             return `https://drive.google.com/thumbnail?id=${fileId}&sz=w${width}`;
@@ -3941,6 +4045,18 @@
                 .split(/[、,\/／]/)
                 .map(s => s.trim())
                 .filter(Boolean);
+        }
+
+        /* CHANGE CATEGORY-CANON: 分類列只走「材質」一個維度。呈現層對照，不改 Sheet 的 category 值。
+           舊資料把用途（香爐）混進分類，造成「香爐 2 件」但品名含爐者 20 件、各分頁加總 65 ≠ 全部 63。 */
+        const CATEGORY_CANONICAL = {
+            '銅香爐': '銅器',
+            '銅器、香爐': '銅器',
+            '金屬器, 香爐/手爐': '銅器',
+        };
+        function canonicalCategory(raw) {
+            const key = String(raw || '').trim();
+            return CATEGORY_CANONICAL[key] || key;
         }
 
         function pickCardVariant(item, index) {
@@ -4642,6 +4758,7 @@
                 const json = await fetchArtifactsPayload();
                 if (json.success && json.data.length > 0) {
                     gallery.innerHTML = '';
+                    json.data.forEach(item => { item.category = canonicalCategory(item.category); });
                     artifactsData = json.data;
 
                     json.data.forEach((item, index) => {
@@ -4820,6 +4937,8 @@
             const body = document.body;
             const bg = document.querySelector('.bg-layer');
             if (!bg) return;
+            /* CHANGE HERO-SEAMLESS: 兩段山水圖層只屬於預設宣紙模式，其他底色不得疊在上面 */
+            document.querySelectorAll('.hero-art').forEach(el => { el.hidden = mode !== 'rice'; });
             if (mode === 'rice') {
                 body.style.backgroundColor = '#eee9dc';
                 bg.style.removeProperty('background');
