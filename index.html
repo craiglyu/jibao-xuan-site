@@ -686,22 +686,15 @@
             width: 100%; height: 100%;
             /* CHANGE OBJECT-WHOLE: 器物一律完整顯示。實測 63 張 45 張直幅、18 張橫幅，cover 會切掉器物。 */
             object-fit: contain;
-            filter: brightness(0.93);  /* DP-005: no sepia — preserve original glaze colours */
-            transition: filter var(--dur-brand) var(--ease-out);
+            /* CHANGE PHOTO-TRUE: 照片原色呈現，不壓暗、不模糊、hover 不變色；買家判斷玉色與包漿靠的就是這張圖。 */
         }
         /* CHANGE E1: 漸進式圖片載入 — blur-in reveal */
         .antique-img[data-lazy="true"] {
-            filter: brightness(0.93) blur(20px);
             opacity: 0;
         }
         .antique-img.loaded {
-            filter: brightness(0.93) blur(0);
             opacity: 1;
-            transition: filter 0.6s var(--ease-out),
-                        opacity 0.6s var(--ease-out);
-        }
-        .card:hover .antique-img {
-            filter: brightness(1);
+            transition: opacity 0.4s var(--ease-out);
         }
 
         .info-box {
@@ -750,36 +743,6 @@
                 /* CHANGE A2 (Round 25): feature info-box bottom 50px → 48px — 8px grid */
         .card--feature .info-box { width: 38%; padding: 80px 40px 48px; justify-content: flex-start; }
 
-        /* Seal */
-        .seal-wrapper {
-            position: absolute;
-            top: 20px; right: 24px;
-            width: 48px; height: 48px;
-            z-index: 10;
-        }
-        .seal-svg {
-            width: 100%; height: 100%;
-            overflow: visible;
-        }
-        .seal-bg {
-            fill: var(--paper);
-            stroke: var(--seal-red);
-            stroke-width: 3;
-        }
-        .seal-text {
-            fill: var(--seal-red);
-            font-size: 14px;
-            font-family: var(--font-display);
-            /* CHANGE F2: font-weight 600 → 400 符合品牌「font-weight: 400 only」原則 */
-            font-weight: 400;
-        }
-
-        /* Feature card — category seal sits above the full-width title. */
-        .card--feature .seal-wrapper {
-            top: 16px;
-            left: 20px;
-            right: auto;
-        }
         .card--feature .item-name {
             padding-right: 16px;
             min-height: auto;
@@ -1067,14 +1030,6 @@
             padding: 48px 44px;
             justify-content: center;
         }
-        .card--lead .seal-wrapper,
-        .card--lead.card--feature .seal-wrapper {
-            top: 20px;
-            right: 22px;
-            left: auto;
-            width: 42px;
-            height: 42px;
-        }
         .card--lead .item-name,
         .card--lead.card--feature .item-name {
             padding-left: 0;
@@ -1122,16 +1077,6 @@
         }
         .card--catalogue .info-box::before,
         .card--catalogue.odd .info-box::before { display: none; }
-        .card--catalogue .seal-wrapper,
-        .card--catalogue.card--feature .seal-wrapper {
-            top: 13px;
-            right: 13px;
-            left: auto;
-            width: 32px;
-            height: 32px;
-        }
-        .card--catalogue .seal-bg { stroke-width: 2; }
-        .card--catalogue .seal-text { font-size: 12px; }
         .card--catalogue .item-era,
         .card--catalogue.card--feature .item-era {
             gap: 6px;
@@ -1201,7 +1146,6 @@
             border-radius: 50%;
             font-size: 0.78rem;
         }
-        .card--catalogue:hover .antique-img { filter: brightness(0.97); }
 
         .loading {
             text-align: center;
@@ -2828,10 +2772,6 @@
             border-color: rgba(142, 105, 43, 0.24);
             box-shadow: 0 6px 18px rgba(44, 44, 44, 0.055);
         }
-        .card:hover .antique-img.loaded { filter: brightness(0.96); }
-        .card:hover .antique-img[data-lazy="true"]:not(.loaded) {
-            filter: brightness(0.93) blur(20px);
-        }
         .info-box { background: rgba(251, 249, 243, 0.96); }
 
         .item-name {
@@ -3021,7 +2961,6 @@
                 border-color: rgba(44, 44, 44, 0.085);
                 box-shadow: none;
             }
-            .card:hover .antique-img.loaded { filter: brightness(0.93); }
         }
 
         /* CHANGE A2: move focus-visible to global scope — WCAG 2.4.7
@@ -3309,6 +3248,160 @@
         .card-detail-link,
         .contact-note,
         .site-footer { font-size: 0.8125rem; }
+
+        /* CHANGE HERO-COMPACT: 山水保留，高度 430 → 340（手機 306 → 216），第一屏就看得到器物。 */
+        .bg-layer,
+        .hero-mist,
+        .hero-panel { height: 340px; }
+        .hero-panel { padding: 100px 24px 12px; }
+        .hero-content { transform: none; }
+        .ruyi-divider { max-width: 310px; margin: 16px auto 4px; }
+        @media (max-width: 768px) {
+            .bg-layer,
+            .hero-mist,
+            .hero-panel { height: 216px; }
+            .hero-panel { padding: 80px 20px 8px; }
+            .hero-content { transform: none; }
+            .ruyi-divider { max-width: 210px; margin: 10px auto 0; }
+            .scroll-invite { display: none; }
+        }
+
+        /* CHANGE FEATURED-SELECT: 精選區。左一主件、右二乘二；資料與圖片都來自同一份公開 feed，
+           名單見 FEATURED_UUIDS，查無資料時整區隱藏。 */
+        .featured {
+            box-sizing: border-box;
+            max-width: var(--catalogue-shell);
+            margin: 0 auto;
+            padding: 28px var(--catalogue-gutter) 64px;
+        }
+        .featured[hidden] { display: none; }
+        .featured-heading {
+            margin: 0 0 20px;
+            font-family: var(--font-editorial);
+            font-size: 1.78rem;
+            font-weight: 400;
+            line-height: 1.3;
+            letter-spacing: 0.09em;
+            color: var(--fg-1);
+        }
+        .featured-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr) minmax(0, 1fr);
+            gap: 28px 24px;
+        }
+        .featured-item { min-width: 0; cursor: pointer; }
+        .featured-item--lead { grid-row: span 2; display: flex; flex-direction: column; }
+        .featured-plate {
+            box-sizing: border-box;
+            aspect-ratio: 1 / 1;
+            padding: 6%;
+            overflow: hidden;
+            background: var(--mat);
+        }
+        .featured-item--lead .featured-plate { flex: 1; aspect-ratio: auto; min-height: 0; position: relative; }
+        .featured-plate img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        .featured-item--lead .featured-plate img { position: absolute; inset: 5%; width: 90%; height: 90%; }
+        .featured-meta {
+            margin: 14px 0 2px;
+            font-family: var(--font-interface);
+            font-size: 0.8125rem;
+            line-height: 1.5;
+            letter-spacing: 0.08em;
+            color: var(--fg-2);
+        }
+        .featured-name {
+            margin: 0;
+            font-family: var(--font-editorial);
+            font-size: 1.05rem;
+            font-weight: 400;
+            line-height: 1.5;
+            color: var(--fg-1);
+        }
+        .featured-item--lead .featured-name { font-size: clamp(1.4rem, 1.9vw, 1.75rem); }
+        .featured-item.is-loading .featured-meta,
+        .featured-item.is-loading .featured-name { visibility: hidden; }
+
+        /* CHANGE PHOTO-TRUE: 中性襯底。原本的卡其底會把玉與瓷染黃，也和黃布背景混在一起。 */
+        :root { --mat: #e6e4df; }
+        .img-box { background: var(--mat); }
+        .card--catalogue .img-box { box-sizing: border-box; padding: 6%; }
+
+        /* CHANGE CARD-QUIET: 拿掉卡片外框、分類印章與圓箭頭。分類已寫在文字列，整張卡本來就能點；
+           每張卡只留照片、年代分類、品名、材質四個層次。 */
+        .card--catalogue,
+        .card--catalogue:hover {
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+        .card--catalogue.is-visible:hover { transform: none; }
+        .card--catalogue .info-box,
+        .card--catalogue.card--portrait .info-box,
+        .card--catalogue.card--landscape .info-box,
+        .card--catalogue.card--feature .info-box {
+            min-height: 0;
+            padding: 14px 0 0 !important;
+            background: transparent;
+        }
+        .card--catalogue .item-era,
+        .card--catalogue.card--feature .item-era { margin-right: 0; margin-bottom: 2px; }
+        .card--catalogue .item-name,
+        .card--catalogue.card--feature .item-name { min-height: 0; margin-right: 0; margin-bottom: 4px; }
+        .card--catalogue .material-badges {
+            min-height: 0;
+            padding: 0;
+            border-top: 0;
+        }
+        .card--catalogue .material-badges::before { display: none; }
+        .card--catalogue .badge { color: var(--fg-2); }
+        .card--catalogue .card-detail-link { display: none; }
+        .card--lead .item-name,
+        .card--lead.card--feature .item-name,
+        .card--lead .item-era,
+        .card--lead.card--feature .item-era { padding-right: 0; }
+        .gallery-container { row-gap: 44px; }
+        @media (hover: hover) {
+            .card--catalogue:hover .item-name-btn,
+            .featured-item:hover .item-name-btn {
+                text-decoration: underline;
+                text-decoration-color: var(--gold-500);
+                text-decoration-thickness: 1px;
+                text-underline-offset: 6px;
+            }
+        }
+
+        @media (max-width: 899px) {
+            .featured-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .featured-item--lead { grid-column: 1 / -1; grid-row: auto; }
+            .featured-item--lead .featured-plate { flex: none; aspect-ratio: 4 / 3; }
+        }
+        @media (max-width: 768px) {
+            .featured { padding: 16px 16px 40px; }
+            .featured-heading { margin-bottom: 12px; font-size: 1.42rem; }
+            .featured-grid { gap: 24px 14px; }
+            .featured-name { font-size: 1rem; }
+            .gallery-container { row-gap: 36px; }
+        }
+        @media (max-width: 599px) {
+            .featured-item--lead .featured-plate { aspect-ratio: 1 / 1; }
+        }
+
+        /* CHANGE FOCUS-VISIBLE: 焦點環改墨色（原金色對宣紙僅 2.37:1，低於 3:1）；深色洽詢區用淺色。 */
+        .cat-btn:focus-visible,
+        .menu-toggle:focus-visible,
+        .header-nav a:focus-visible,
+        .modal-close:focus-visible,
+        .modal-nav:focus-visible,
+        .modal-img:focus-visible,
+        .modal-action:focus-visible,
+        .item-name-btn:focus-visible,
+        #backToTop:focus-visible { outline-color: var(--ink); }
     </style>
 </head>
 
@@ -3420,6 +3513,12 @@
                 </svg>
             </div>
             </div>
+        </section>
+
+        <!-- CHANGE FEATURED-SELECT: 精選區；內容由 renderFeatured() 依 FEATURED_UUIDS 填入 -->
+        <section class="featured" id="featured" aria-labelledby="featured-heading">
+            <h2 id="featured-heading" class="featured-heading">精選</h2>
+            <div class="featured-grid" id="featuredGrid"></div>
         </section>
 
         <!-- Category filter — 懸絲標籤 rail (built dynamically from sheet data) -->
@@ -3686,7 +3785,8 @@
                 card.classList.add('card--catalogue');
                 card.dataset.displayRole = 'catalogue';
             });
-            if (orderedMatches.length) {
+            /* CHANGE FEATURED-SELECT: 主件已移到精選區，目錄改為一致的網格；精選區不可用時才保留首件大卡。 */
+            if (orderedMatches.length && document.getElementById('featured').hidden) {
                 const lead = orderedMatches[0];
                 lead.classList.remove('card--catalogue');
                 lead.classList.add('card--lead');
@@ -3829,6 +3929,67 @@
             return DRIVE_THUMBNAIL_WIDTHS
                 .map(width => `${driveThumbnailUrl(fileId, width)} ${width}w`)
                 .join(', ');
+        }
+
+        /* CHANGE FEATURED-SELECT: 精選名單（Catalog UUID），第一件為主件。換藏品只改這裡。
+           挑選標準是照片：背景單純、器形完整、對焦清楚。 */
+        const FEATURED_UUIDS = [
+            '1d59c47d-9b97-4cda-90b3-409a6262d15f', // 和田白玉鏤雕螭龍紋題字玉牌
+            '3dbae07d-be0f-4744-8c51-b4506556fba5', // 白玉透雕鳳穿梅紋圓佩
+            '8b757aa0-b8f6-4924-b36f-cd94ea1ef7d0', // 紫泥刻銘直筒壺
+            'aa54de82-a00b-4075-b5d0-75ea5ffb129d', // 景德鎮粉彩山水圖瓷板畫
+            'ce63dca2-12fd-455e-9425-13b9215641b7'  // 和田白玉雕花卉紋輪狀飾
+        ];
+        /* CHANGE CARD-QUIET: 年代列已寫「清朝」時，品名開頭相同的「清朝 」不再重複顯示。
+           只去掉與 era 完全相同的前綴；「清中期」「宋元時期」較精確，原樣保留。資料與詳情頁不變。 */
+        function cardTitle(item) {
+            const name = String(item.itemName || '').trim();
+            const era = String(item.era || '').trim();
+            if (era && name.startsWith(era + ' ')) return name.slice(era.length).trim() || name;
+            return name || '典藏';
+        }
+        function driveIdOf(url) {
+            const m = String(url || '').match(/id=([a-zA-Z0-9_-]+)/) || String(url || '').match(/\/d\/([a-zA-Z0-9_-]+)/);
+            return m ? m[1] : '';
+        }
+        function renderFeaturedLoading() {
+            document.getElementById('featuredGrid').innerHTML = FEATURED_UUIDS.map((_, i) => `
+                <div class="featured-item is-loading${i === 0 ? ' featured-item--lead' : ''}" aria-hidden="true">
+                    <div class="featured-plate"></div><p class="featured-meta">·</p><p class="featured-name">·</p>
+                </div>`).join('');
+        }
+        function renderFeatured() {
+            const section = document.getElementById('featured');
+            const grid = document.getElementById('featuredGrid');
+            const picks = FEATURED_UUIDS
+                .map(uuid => artifactsData.findIndex(item => item.uuid === uuid))
+                .filter(index => index !== -1 && driveIdOf(artifactsData[index].imageUrl));
+            grid.innerHTML = '';
+            /* 版面需要一主四副；下架造成不足時整區收起，不留缺口。 */
+            section.hidden = picks.length < FEATURED_UUIDS.length;
+            if (section.hidden) return;
+            picks.forEach((index, i) => {
+                const item = artifactsData[index];
+                const id = driveIdOf(item.imageUrl);
+                const article = document.createElement('article');
+                article.className = 'featured-item' + (i === 0 ? ' featured-item--lead' : '');
+                const sizes = i === 0
+                    ? '(max-width: 899px) calc(100vw - 32px), 540px'
+                    : '(max-width: 899px) 50vw, 320px';
+                article.innerHTML = `
+                    <div class="featured-plate">
+                        <img src="${driveThumbnailUrl(id, 1000)}" srcset="${driveThumbnailSrcset(id)}" sizes="${sizes}"
+                             referrerpolicy="no-referrer" decoding="async"${i === 0 ? ' fetchpriority="high"' : ''}
+                             alt="${escapeHTML((item.itemName || '典藏') + '，' + (item.era || '年代待考'))}">
+                    </div>
+                    <p class="featured-meta">${escapeHTML(item.category || '藏品')} · ${escapeHTML(item.era || '年代待考')}</p>
+                    <h3 class="featured-name"><button type="button" class="item-name-btn">${escapeHTML(cardTitle(item))}</button></h3>`;
+                const img = article.querySelector('img');
+                img.addEventListener('error', () => { img.removeAttribute('srcset'); img.src = IMG_PLACEHOLDER; }, { once: true });
+                const btn = article.querySelector('.item-name-btn');
+                article.addEventListener('click', () => openModal(index, btn));
+                grid.appendChild(article);
+            });
         }
 
         /* CHANGE QW3: aria-live 播報 helper — 更新 sr-only #a11y-status */
@@ -4561,7 +4722,7 @@
             }, 160);
         }
 
-        function openModal(index) {
+        function openModal(index, trigger) {
             const item = artifactsData[index];
             if (!item) return;
 
@@ -4579,7 +4740,9 @@
             detachModalFocusTrap();
 
             /* CHANGE B3: modal focus trap — record trigger element so we can restore focus on close */
-            modalTriggerElement = document.activeElement;
+            /* CHANGE FOCUS-VISIBLE: 只在從列表開啟時記錄返回點。上一件／下一件會重入本函式且不帶 trigger，
+               原本會把返回點覆寫成彈窗內的按鈕，關閉後鍵盤焦點遺失。 */
+            if (trigger) modalTriggerElement = trigger;
 
             /* CHANGE B2: persist index + update nav button states */
             /* FIX-09: prev/next 啟用狀態以篩選後清單的位置計算，而非全域 index */
@@ -4662,7 +4825,11 @@
                transitionend 補一次 + rAF 作 reduced-motion fallback，取代原多重 setTimeout hack。 */
             const modalContentEl = overlay.querySelector('.modal-content');
             if (modalContentEl) {
-                const focusModal = () => modalContentEl.focus({ preventScroll: true });
+                /* CHANGE FOCUS-VISIBLE: 離場的 transitionend 也會觸發，關閉中不得把焦點搶回彈窗。 */
+                const focusModal = () => {
+                    if (!overlay.classList.contains('active') || overlay.classList.contains('closing')) return;
+                    modalContentEl.focus({ preventScroll: true });
+                };
                 focusModal();
                 requestAnimationFrame(focusModal);
                 modalContentEl.addEventListener('transitionend', function onEnter(e) {
@@ -4744,8 +4911,9 @@
             const gallery = document.getElementById('gallery');
             try {
                 // Show skeleton cards during load
-                gallery.innerHTML = [0,1,2,3,4].map((i) => `
-                    <div class="skeleton-card skeleton-card--${i === 0 ? 'lead' : 'catalogue'}">
+                renderFeaturedLoading();
+                gallery.innerHTML = [0,1,2,3].map(() => `
+                    <div class="skeleton-card skeleton-card--catalogue">
                         <div class="skeleton-img"></div>
                         <div class="skeleton-info">
                             <div class="skeleton-line"></div><div class="skeleton-line"></div>
@@ -4760,6 +4928,7 @@
                     gallery.innerHTML = '';
                     json.data.forEach(item => { item.category = canonicalCategory(item.category); });
                     artifactsData = json.data;
+                    renderFeatured();
 
                     json.data.forEach((item, index) => {
                         let driveImageId = '';
@@ -4775,13 +4944,11 @@
                             : '';
 
                         const categoryText = item.category || '藏品';
-                        const char1 = categoryText.substring(0, 1) || '藏';
-                        const char2 = categoryText.substring(1, 2) || '品';
 
                         const isOdd = index % 2 !== 0;
                         const layoutClass = isOdd ? 'odd' : 'even';
                         const inClass = isOdd ? 'from-left' : 'from-right';
-                        const displayRole = index === 0 ? 'lead' : 'catalogue';
+                        const displayRole = 'catalogue';  // 主件由 applyCatalogueHierarchy() 視精選區狀態指派
                         const displayRoleClass = `card--${displayRole}`;
 
                         // DP-002: assign proportion variant based on actual Sheet categories + cadence
@@ -4804,7 +4971,7 @@
                         card.dataset.idx = index;
                         card.dataset.displayRole = displayRole;
                         /* 整卡點擊 = 開 modal；品名按鈕會 stopPropagation 避免重複觸發 */
-                        card.addEventListener('click', () => openModal(index));
+                        card.addEventListener('click', () => openModal(index, card.querySelector('.item-name-btn')));
 
                         /* CHANGE R6-LAYER: 前 6 張直接標 is-visible、不經 revealObserver，
                            因此入場的 compositor 提示要在這裡自己掛、自己拆（900ms 對齊 reveal transition 0.8s + 緩衝）。
@@ -4823,13 +4990,6 @@
                                 <img class="antique-img" data-lazy="true" data-src="${imageUrl}"${responsiveImageData} referrerpolicy="no-referrer" decoding="async" alt="${escapeHTML((item.itemName || '典藏') + '，' + (item.era || '年代不詳') + '，' + (item.category || ''))}">
                             </div>
                             <div class="info-box">
-                                <div class="seal-wrapper">
-                                    <svg class="seal-svg" viewBox="0 0 50 50">
-                                        <rect class="seal-bg" x="5" y="5" width="40" height="40" rx="4" />
-                                        <text class="seal-text" x="50%" y="35%" dominant-baseline="middle" text-anchor="middle">${escapeHTML(char1)}</text>
-                                        <text class="seal-text" x="50%" y="70%" dominant-baseline="middle" text-anchor="middle">${escapeHTML(char2)}</text>
-                                    </svg>
-                                </div>
                                 <!-- CHANGE R5-SEMANTIC: h2 → h3。85 個品名原本與「洽詢典藏」同為 h2、
                                      全部平行掛在單一 h1 底下（無層級）；現在是
                                      h1 吉寶軒 → h2 典藏一覽(sr-only) → h3 品名 ×85，
@@ -4838,7 +4998,7 @@
                                     <span class="item-category">${escapeHTML(categoryText)}</span>
                                     <span class="item-era-value">${escapeHTML(item.era || '年代待考')}</span>
                                 </div>
-                                <h3 class="item-name"><button type="button" class="item-name-btn">${escapeHTML(item.itemName || '典藏')}</button></h3>
+                                <h3 class="item-name"><button type="button" class="item-name-btn">${escapeHTML(cardTitle(item))}</button></h3>
                                 <div class="material-badges">${badgesHtml}</div>
                                 <div class="tags">${tagsHtml}</div>
                                 <div class="item-story-wrap">
@@ -4858,7 +5018,7 @@
 
                         /* CHANGE D4: 品名按鈕 = 真正可聚焦/鍵盤可達的開 modal 動作；stopPropagation 避免與整卡 click 重複 */
                         const nameBtn = card.querySelector('.item-name-btn');
-                        if (nameBtn) nameBtn.addEventListener('click', (e) => { e.stopPropagation(); openModal(index); });
+                        if (nameBtn) nameBtn.addEventListener('click', (e) => { e.stopPropagation(); openModal(index, nameBtn); });
 
                         if (index >= 6) {
                             const staggerIndex = (index - 6) % 5;  // reset every 5 cards so total stagger ≤ 400ms
@@ -4885,6 +5045,7 @@
                     /* CHANGE QW3: 載入完成播報供報讀器 */
                     announce(`已載入 ${artifactsData.length} 件典藏`);
                 } else {
+                    document.getElementById('featured').hidden = true;
                     /* CHANGE QW5: 無資料態品牌化 — 印章插圖 + 得體文案 + 下一步 */
                     gallery.innerHTML = '<div class="empty-state"><span class="empty-glyph" aria-hidden="true">吉</span><p>典藏籌備中，敬請期待</p><p class="empty-sub">可透過頁尾洽詢掌櫃，先行預約蒞臨鑑賞</p></div>';
                     announce('典藏籌備中，敬請期待');
@@ -4892,6 +5053,7 @@
             } catch (e) {
                 /* CHANGE QW5: 錯誤態品牌化 — 不外洩 GAS URL / 例外字串（僅 console 保留除錯） */
                 console.error(e);
+                document.getElementById('featured').hidden = true;
                 gallery.innerHTML = '<div class="empty-state"><span class="empty-glyph" aria-hidden="true">軒</span><p>典藏連線暫時中斷</p><p class="empty-sub">請稍後再試，或透過頁尾洽詢掌櫃</p></div>';
                 announce('典藏連線暫時中斷，請稍後再試');
             }
