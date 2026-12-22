@@ -25,6 +25,11 @@
     <!-- Three-tier Chinese type system + Latin auction face -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- CHANGE LOAD-STATES: 提早與資料、圖片主機建立連線，縮短 3 秒左右的等待 -->
+    <link rel="preconnect" href="https://script.google.com" crossorigin>
+    <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+    <link rel="preconnect" href="https://drive.google.com">
+    <link rel="preconnect" href="https://lh3.googleusercontent.com">
     <!-- CHANGE R7-FONT: 只請求實際會被匹配到的 400 normal。
          實測（document.fonts 逐 face 現算）：整份樣式表宣告 877 個 @font-face，真正下載 75 個；
          其中 LXGW 300 / Noto Serif TC 300·500·600·700 / Cormorant 500 與 italic 合計 557 個宣告
@@ -637,30 +642,10 @@
             display: flex;
             flex-direction: row;
             border: 1px solid rgba(0, 0, 0, 0.05);
-            opacity: 0;
-            transform: translateY(20px) translateX(60px);
-            transition: opacity 0.8s ease, transform 0.8s var(--ease-out),
-                        box-shadow 0.4s ease;
-            /* CHANGE R6-LAYER: will-change 移出常駐基礎規則（改由 .card.is-animating 動態掛上）。
-               實測：載入完成、scrollY=0 時 85/85 張卡的 computed will-change 都是
-               "transform, opacity"，已清理的是 0 張 —— revealObserver 的
-               style.willChange='auto' 只救得到 index≥6 且真的被捲進視窗的卡，
-               前 6 張一開始就標 is-visible、從不被 observe，清理永遠不會執行。
-               這與本檔自己在 .brand-title / #scroll-seal 上寫下的原則相反（動畫結束就釋放圖層）。 */
+            /* CHANGE CARD-READY: 卡片一到位就看得見。原本 57 張卡各有 0.8s 淡入位移，快速捲動時先看到空白。 */
         }
         .card.odd  { flex-direction: row-reverse; }
         .card.even { flex-direction: row; }
-        .card.from-left  { transform: translateY(20px) translateX(-60px); }
-        .card.from-right { transform: translateY(20px) translateX(60px); }
-        .card.is-visible { opacity: 1; transform: translateY(0) translateX(0); }
-        /* CHANGE A1 (Round 21): add opacity 0.8s back — prior version overrode base .card transition,
-           causing IntersectionObserver toggle to flash opacity 0→1 with no transition.
-           Now: opacity fades 0.8s ease, transform/box-shadow keep spring — hover unaffected (opacity static). */
-        .card.is-visible {
-            transition: opacity 0.8s ease,
-                        transform var(--dur-base) var(--ease-out),
-                        box-shadow var(--dur-base) var(--ease-out);
-        }
         .card:hover {
             /* CHANGE SOL-OBJECT-FIRST: a card can acknowledge hover without
                turning the photograph into a spectacle. */
@@ -669,10 +654,6 @@
             border-color: rgba(142, 105, 43, 0.2);
             z-index: 10;
         }
-
-        /* CHANGE R6-LAYER: 只有真正在動的期間才掛 compositor 提示。
-           入場 reveal 與篩選進退場才需要；靜止與 hover 的卡片一律不佔圖層。 */
-        .card.is-animating { will-change: transform, opacity; }
 
         .img-box {
             width: 50%;
@@ -842,17 +823,6 @@
             line-height: 1.55;
         }
         .item-era.is-xlong::before { width: 12px; }
-        .modal-era.is-long {
-            font-size: 0.72rem;
-            letter-spacing: 0.1em;
-        }
-        .modal-era.is-xlong {
-            font-size: 0.68rem;
-            letter-spacing: 0.01em;
-            line-height: 1.55;
-            /* inline-flex + align-self:flex-start 時，超長字串需明確上限才會折行而非撐破 modal-right */
-            max-width: 100%;
-        }
 
         /* Material badges — museum label */
         .material-badges {
@@ -951,20 +921,6 @@
             letter-spacing: 0.06em;
             font-style: normal;
         }
-        /* Modal variant — slightly larger */
-        .modal-highlight-quote {
-            font-family: var(--font-display);
-            font-size: 1rem;
-            line-height: 1.85;
-            /* CHANGE R5-CONTRAST: 同卡片金句；modal 底為 --paper (#f7f4ed)，gold-700 4.35:1 → --gold-900 (6.69:1) */
-            color: var(--gold-900);
-            border-left: 2px solid var(--gold-500);
-            padding: 10px 16px;
-            margin: 0 0 20px;
-            background: linear-gradient(90deg, rgba(196,154,69,0.07) 0%, transparent 100%);
-            letter-spacing: 0.06em;
-            font-style: normal;
-        }
 
         .tags { font-size: 0.9rem; }
         .info-box > .tags {
@@ -1056,8 +1012,6 @@
             align-self: stretch;
             transform: translateY(14px);
         }
-        .card--catalogue.from-left,
-        .card--catalogue.from-right { transform: translateY(14px); }
         .card--catalogue.is-visible { transform: translateY(0); }
         .card--catalogue .img-box,
         .card--catalogue.card--portrait .img-box,
@@ -1245,421 +1199,6 @@
         /* =========================================================
            Modal
            ========================================================= */
-        .modal-overlay {
-            position: fixed; inset: 0;
-            background: rgba(28, 28, 28, 0.85);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            z-index: 300;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            opacity: 0;
-            visibility: hidden;
-            transition: opacity 0.5s ease, visibility 0.5s ease;
-        }
-        .modal-overlay.active { opacity: 1; visibility: visible; }
-
-        /* Exit — 2× faster than entrance (Emil rule) */
-        .modal-overlay.closing {
-            opacity: 0;
-            transition: opacity 0.24s var(--ease-exit),
-                        visibility 0.24s;
-        }
-        .modal-overlay.closing .modal-content {
-            transform: scale(0.97) translateY(8px);
-            opacity: 0;
-            transition: transform 0.24s var(--ease-exit),
-                        opacity 0.24s var(--ease-exit);
-        }
-
-        .modal-content {
-            background: var(--paper);
-            width: min(96%, 1280px);
-            max-width: 1280px;
-            height: min(90dvh, 820px);
-            max-height: 90dvh;
-            /* CHANGE A1 (Round 25): border-radius 8px → 2px — 高端拍賣行 lightbox 最多 0–2px */
-            border-radius: 2px;
-            display: flex;
-            flex-direction: row;
-            overflow: hidden;
-            position: relative;
-            transform: scale(0.95) translateY(20px);
-            opacity: 0;
-            transition: transform 0.5s var(--ease-out), opacity 0.5s ease;
-            border: 1px solid rgba(196, 154, 69, 0.3);
-        }
-        .modal-overlay.active .modal-content {
-            transform: scale(1) translateY(0);
-            opacity: 1;
-        }
-
-        /* CHANGE TIER A2: modal-close 改為 <button>，尺寸升至 44×44px 符合 WCAG 觸控目標 */
-        .modal-close {
-            position: absolute;
-            top: 20px; left: 20px;
-            right: auto;
-            width: 44px; height: 44px;
-            border: 1px solid rgba(247, 244, 237, 0.32);
-            border-radius: 50%;
-            background: rgba(16, 16, 16, 0.36);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            z-index: 10;
-            transition: background 0.3s ease, color 0.3s ease;
-            color: var(--paper-300);
-            font-size: 1.5rem;
-            line-height: 1;
-            padding: 0;
-        }
-        .modal-close:hover { background: rgba(16, 16, 16, 0.62); color: var(--paper-100); }
-
-        /* CHANGE B2: modal prev/next navigation arrows */
-        .modal-nav {
-            position: absolute;
-            top: 50%; transform: translateY(-50%);
-            width: 44px; height: 44px;
-            background: rgba(255, 255, 255, 0.10);
-            color: var(--paper-300);
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            border-radius: 2px;
-            font-size: 1.5rem; line-height: 1;
-            cursor: pointer;
-            display: flex; align-items: center; justify-content: center;
-            transition: background 0.18s, color 0.18s;
-            z-index: 10;
-        }
-        .modal-nav:hover { background: rgba(255, 255, 255, 0.22); color: var(--paper-100); }
-        .modal-nav.prev { left: 8px; }
-        .modal-nav.next { left: calc(60% - 56px); right: auto; }
-        .modal-nav:disabled { opacity: 0; pointer-events: none; }
-        @media (max-width: 768px) {
-            .modal-nav { top: auto; bottom: 46px; transform: none; }
-            .modal-nav.prev { left: 16px; }
-            .modal-nav.next { left: auto; right: 16px; }
-        }
-
-        .modal-left {
-            width: 60%;
-            background: linear-gradient(160deg, var(--ink-800) 0%, var(--ink-900) 100%);
-            box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.4);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 32px;
-            /* CHANGE P2-ZOOM: 定位錨點 — 供 .modal-zoom-hint 絕對定位（版面中性，flex 子項尺寸不變） */
-            position: relative;
-            isolation: isolate;
-        }
-        .modal-left::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background:
-                radial-gradient(circle at 50% 44%, rgba(247, 244, 237, 0.055), transparent 46%),
-                linear-gradient(90deg, rgba(196, 154, 69, 0.035), transparent 22%, transparent 78%, rgba(196, 154, 69, 0.035));
-            pointer-events: none;
-            z-index: -1;
-        }
-        .modal-image-plate {
-            width: min(86%, 650px);
-            height: min(78%, 650px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            border: 1px solid rgba(247, 244, 237, 0.62);
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.26);
-            position: relative;
-        }
-        /* CHANGE R10-MEDIA: 藏品多角度影像採手動縮圖列與明確前後鍵；不自動輪播，
-           避免搶走器物本身的觀看節奏，並保留 44px 觸控目標。 */
-        .modal-media-nav {
-            position: absolute;
-            top: 50%;
-            z-index: 7;
-            width: 44px;
-            height: 44px;
-            border: 1px solid rgba(247, 244, 237, 0.42);
-            border-radius: 2px;
-            color: var(--paper-100);
-            background: rgba(16, 16, 16, 0.58);
-            cursor: pointer;
-            transform: translateY(-50%);
-        }
-        .modal-media-nav.prev { left: 10px; }
-        .modal-media-nav.next { right: 10px; }
-        .modal-media-nav[hidden] { display: none; }
-        .modal-media-rail {
-            position: absolute;
-            z-index: 7;
-            left: 50%;
-            bottom: 20px;
-            display: flex;
-            width: min(82%, 580px);
-            gap: 8px;
-            padding: 6px;
-            overflow-x: auto;
-            background: rgba(16, 16, 16, 0.72);
-            transform: translateX(-50%);
-            scrollbar-width: thin;
-        }
-        .modal-media-rail[hidden] { display: none; }
-        .modal-media-thumb {
-            flex: 0 0 52px;
-            width: 52px;
-            height: 52px;
-            padding: 2px;
-            border: 1px solid rgba(247, 244, 237, 0.28);
-            background: transparent;
-            cursor: pointer;
-        }
-        .modal-media-thumb[aria-current="true"] { border-color: var(--gold-300); }
-        .modal-media-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-        .modal-stage-index {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            z-index: 6;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            color: rgba(247, 244, 237, 0.66);
-            font-family: var(--font-latin);
-            font-size: 0.62rem;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-        }
-        .modal-stage-index::before {
-            content: '';
-            width: 22px;
-            height: 1px;
-            background: rgba(196, 154, 69, 0.58);
-        }
-        /* CHANGE P2-ZOOM: 細看提示 — 圖錄式小標，置於畫面左下角（器物主體多在中央），
-           pointer-events:none 不攔截既有 click/drag/swipe；無發光、無玻璃擬態、無持續動畫；
-           狀態文字由 syncModalZoomAffordance() 切換，reduced-motion 下仍以文字（非動畫）表達狀態。 */
-        .modal-zoom-hint {
-            position: absolute;
-            left: 16px;
-            bottom: 14px;
-            z-index: 6;
-            pointer-events: none;
-            font-family: var(--font-display);
-            font-weight: 400;
-            font-size: 0.72rem;
-            letter-spacing: 0.12em;
-            line-height: 1;
-            color: var(--ink-800);
-            background: rgba(247, 244, 237, 0.88);
-            border: 1px solid rgba(196, 154, 69, 0.45);
-            border-radius: 2px;
-            padding: 6px 10px;
-            white-space: nowrap;
-        }
-        .modal-img {
-            width: 100%; height: 100%;
-            object-fit: contain;
-            filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.45));
-            /* CHANGE B3: click-to-zoom */
-            transition: transform 0.35s var(--ease-out);
-            cursor: zoom-in;
-            transform-origin: center center;
-        }
-        .modal-img.zoomed {
-            transform: scale(1.85);
-            /* CHANGE D6: 放大態可拖曳平移 → grab 游標（實際 transform 由 JS inline 覆蓋以帶入平移量） */
-            cursor: grab;
-            filter: drop-shadow(0 20px 40px rgba(0, 0, 0, 0.6));
-        }
-        /* CHANGE D6: 拖曳平移中 — 停用 transform transition 使平移即時跟手；游標 grabbing */
-        .modal-img.panning {
-            transition: none;
-            cursor: grabbing;
-        }
-
-        .modal-right {
-            width: 40%;
-            padding: 32px 44px 48px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            border-left: var(--rule-hair);
-            background: linear-gradient(180deg, rgba(255, 253, 248, 0.7), rgba(247, 244, 237, 0.94));
-        }
-        .modal-right::-webkit-scrollbar { width: 6px; }
-        .modal-right::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.05); }
-        .modal-right::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 3px; }
-
-        .modal-dossier-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 20px;
-            margin: 0 0 28px;
-            padding: 0 0 12px;
-            border-bottom: var(--rule-hair);
-            color: var(--seal-red);
-            font-family: var(--font-latin);
-            font-size: 0.62rem;
-            letter-spacing: 0.15em;
-            text-transform: uppercase;
-        }
-        .modal-dossier-head span:last-child {
-            color: var(--fg-muted);
-            font-family: var(--font-display);
-            letter-spacing: 0.12em;
-            text-transform: none;
-        }
-
-        .modal-title {
-            font-family: var(--font-display);
-            font-weight: 400;
-            font-size: 2rem;
-            color: var(--fg-1);
-            margin: 0 0 20px;
-            line-height: 1.3;
-            letter-spacing: 0.05em;
-            padding-right: 0;
-        }
-        .modal-era {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            /* FIX-07: 同 .item-era — era 為中文，避免 --font-latin 尾端 serif 落入新細明體 */
-            font-family: 'Cormorant Garamond', '標楷體', 'DFKai-SB', 'BiauKai', 'Kaiti TC', 'STKaiti', 'KaiTi', 'Noto Serif TC', Georgia, serif;
-            font-size: 0.78rem;
-            letter-spacing: 0.2em;
-            /* CHANGE R5-CONTRAST: 同 .item-era — modal 底 --paper，gold-700 4.35:1 → --gold-900 (6.69:1) */
-            color: var(--gold-900);
-            text-transform: uppercase;
-            background: transparent;
-            border: 0;
-            padding: 0;
-            border-radius: 0;
-            margin-bottom: 12px;
-            align-self: flex-start;
-        }
-        .modal-era::before {
-            content: '';
-            width: 18px;
-            height: 1px;
-            background: var(--gold-500);
-            flex-shrink: 0;
-        }
-        .modal-facts {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            margin: 0 0 30px;
-            padding: 14px 0;
-            border-top: var(--rule-hair);
-            border-bottom: var(--rule-hair);
-        }
-        .modal-fact {
-            min-width: 0;
-            margin: 0;
-            padding: 0 12px;
-            border-right: var(--rule-hair);
-        }
-        .modal-fact:first-child { padding-left: 0; }
-        .modal-fact:last-child { padding-right: 0; border-right: 0; }
-        .modal-fact dt {
-            margin: 0 0 5px;
-            color: var(--fg-muted);
-            font-family: var(--font-display);
-            font-size: 0.62rem;
-            letter-spacing: 0.12em;
-        }
-        .modal-fact dd {
-            margin: 0;
-            overflow-wrap: anywhere;
-            color: var(--fg-2);
-            font-family: var(--font-body);
-            font-size: 0.82rem;
-            line-height: 1.45;
-        }
-        .modal-section { margin: 0 0 26px; }
-        .modal-section-title {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin: 0 0 12px;
-            color: var(--fg-1);
-            font-family: var(--font-display);
-            font-size: 0.78rem;
-            font-weight: 400;
-            letter-spacing: 0.14em;
-        }
-        .modal-section-title::after {
-            content: '';
-            flex: 1;
-            height: 1px;
-            background: var(--rule-gold);
-        }
-        .modal-story {
-            font-family: var(--font-body);
-            font-size: 1.05rem;
-            line-height: 1.95;
-            color: var(--fg-2);
-            text-align: justify;
-            /* CHANGE C2: 中文 catalog 排版 — 末行靠左,避免短句被強制撐滿 */
-            text-align-last: left;
-            margin-bottom: 0;
-            white-space: pre-wrap;
-        }
-        .modal-tags { margin-bottom: 26px; }
-        .modal-tags .tag {
-            display: inline-block;
-            background: transparent;
-            padding: 3px 0;
-            border-radius: 0;
-            margin: 0 12px 8px 0;
-            color: var(--fg-muted);
-            font-size: 0.82rem;
-            font-style: normal;
-            font-family: var(--font-body);
-        }
-        .modal-tags-section[hidden],
-        .modal-display-section[hidden] { display: none; }
-        .modal-display-note {
-            margin: 0;
-            padding: 14px 16px;
-            border-left: 2px solid var(--gold-500);
-            background: rgba(196, 154, 69, 0.055);
-            color: var(--fg-2);
-            font-family: var(--font-body);
-            font-size: 0.9rem;
-            line-height: 1.75;
-            white-space: pre-wrap;
-        }
-        .modal-action {
-            display: inline-block;
-            padding: 11px 32px;
-            background: transparent;
-            border: 1px solid var(--seal-red);
-            color: var(--seal-red);
-            /* Explicit chain — bypasses CSS var resolution; 標楷體 leads for calligraphic kai style */
-            font-family: '標楷體', 'DFKai-SB', 'BiauKai', 'STKaiti', 'KaiTi', 'Noto Serif TC', Georgia, serif;
-            font-weight: 400;
-            font-size: 0.9rem;
-            letter-spacing: 0.12em;
-            text-decoration: none;
-            transition: background 0.35s ease, color 0.35s ease;
-            align-self: flex-start;
-            min-height: 44px;
-            margin-top: 2px;
-            cursor: pointer;
-            border-radius: 2px;
-        }
-        .modal-action:hover {
-            background: var(--seal-red);
-            color: var(--paper-200);
-            transform: none;
-            box-shadow: none;
-        }
 
         /* CHANGE A3: dead CSS cleanup — removed empty-shell #tweaks-panel block; full definition retained at L1475 */
 
@@ -1829,89 +1368,6 @@
         }
         .item-story-wrap.has-more .story-more { display: block; }
 
-        /* Filter transition */
-        .card.filter-hiding {
-            opacity: 0;
-            transform: scale(0.97) translateY(4px);
-            pointer-events: none;
-            /* CHANGE A1 (Round 23): 0.22s → 0.18s — 精確 2× Emil exit rule (0.36s enter ÷ 2 = 0.18s) */
-            transition: opacity 0.18s var(--ease-exit),
-                        transform 0.18s var(--ease-exit);
-        }
-        .card.filter-showing {
-            animation: cardFilterIn 0.36s var(--ease-out) both;
-        }
-        @keyframes cardFilterIn {
-            from { opacity: 0; transform: scale(0.97) translateY(4px); }
-            to   { opacity: 1; transform: scale(1) translateY(0); }
-        }
-
-        /* Skeleton loading */
-        @keyframes shimmer {
-            0%   { background-position: -400px 0; }
-            100% { background-position: 400px 0; }
-        }
-        .skeleton-card {
-            width: 100%;
-            background: var(--paper-200);
-            /* CHANGE A1 (Round 25): skeleton border-radius 4px → 2px — 與 modal 一致 */
-            border-radius: 2px;
-            border: 1px solid rgba(0,0,0,0.05);
-            display: flex;
-            overflow: hidden;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
-        }
-        .skeleton-card:nth-child(even) { flex-direction: row-reverse; }
-        .skeleton-img {
-            width: 50%; height: 420px;
-            flex-shrink: 0;
-            background: linear-gradient(90deg,
-                var(--paper-500) 0%, var(--paper-400) 50%, var(--paper-500) 100%);
-            background-size: 800px 100%;
-            animation: shimmer 1.6s ease-in-out infinite;
-        }
-        .skeleton-info {
-            width: 50%;
-            /* CHANGE A3 (Round 26): padding 50px → 48px (= 6 × 8px) — 8px grid 對齊 */
-            padding: 48px 48px;
-            box-sizing: border-box;
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-            justify-content: center;
-        }
-        .skeleton-line {
-            height: 10px;
-            border-radius: 5px;
-            background: linear-gradient(90deg,
-                var(--paper-500) 0%, var(--paper-400) 50%, var(--paper-500) 100%);
-            background-size: 800px 100%;
-            animation: shimmer 1.6s ease-in-out infinite;
-        }
-        .skeleton-line:nth-child(1) { width: 30%; animation-delay: 0s; }
-        .skeleton-line:nth-child(2) { width: 60%; height: 24px; animation-delay: 0.1s; }
-        .skeleton-line:nth-child(3) { width: 45%; animation-delay: 0.2s; }
-        .skeleton-line:nth-child(4) { width: 90%; animation-delay: 0.1s; margin-top: 8px; }
-        .skeleton-line:nth-child(5) { width: 85%; animation-delay: 0.15s; }
-        .skeleton-line:nth-child(6) { width: 80%; animation-delay: 0.2s; }
-        .skeleton-card--lead {
-            grid-column: 1 / -1;
-            min-height: 400px;
-        }
-        .skeleton-card--lead .skeleton-img { width: 58%; height: 400px; }
-        .skeleton-card--lead .skeleton-info { width: 42%; }
-        .skeleton-card--catalogue,
-        .skeleton-card--catalogue:nth-child(even) {
-            flex-direction: column;
-            min-width: 0;
-        }
-        .skeleton-card--catalogue .skeleton-img { width: 100%; height: 268px; }
-        .skeleton-card--catalogue .skeleton-info {
-            width: 100%;
-            min-height: 168px;
-            padding: 20px;
-        }
-
         /* Tweaks panel */
         #tweaks-panel {
             position: fixed;
@@ -1999,9 +1455,6 @@
             .card--catalogue.card--portrait .img-box,
             .card--catalogue.card--landscape .img-box,
             .card--catalogue.card--feature .img-box { height: 300px; }
-            .skeleton-card--lead .skeleton-img { width: 54%; height: 390px; }
-            .skeleton-card--lead .skeleton-info { width: 46%; }
-            .skeleton-card--catalogue .skeleton-img { height: 300px; }
         }
 
         @media (max-width: 768px) {
@@ -2169,81 +1622,10 @@
                 padding: 9px 14px;
                 flex-shrink: 0;
             }
-
-            /* ── Modal ── */
-            .modal-content {
-                flex-direction: column;
-                width: calc(100% - 24px);
-                height: 88dvh;
-                max-height: 88dvh;
-            }
-            /* CHANGE P2-BOX: 兩欄改 border-box。原為 content-box，width:100% 之外再加左右各 20px padding，
-               使 pane 比 .modal-content 寬 39px（375px 實測：378 vs 340），超出部分被 overflow:hidden 裁掉
-               → 故事文 30 行中 25 行右側各被吃掉 13px、器物影像中心右偏 20px。
-               （.info-box 早已 border-box，此處兩欄是漏網。）
-               .modal-left 高度改 calc(38dvh + 40px)：內容區仍為 38dvh，plate 實高與修正前一致，器物不縮小。 */
-            .modal-left, .modal-right { box-sizing: border-box; }
-            .modal-left {
-                width: 100%;
-                height: calc(38dvh + 40px);
-                padding: 18px;
-            }
-            .modal-image-plate {
-                width: calc(100% - 28px);
-                height: calc(100% - 34px);
-                max-width: none;
-            }
-            .modal-media-rail { bottom: 8px; width: min(74%, 420px); }
-            .modal-stage-index {
-                top: 12px;
-                right: 14px;
-                font-size: 0.56rem;
-            }
-            .modal-nav {
-                top: calc(19dvh + 20px);
-                bottom: auto;
-                transform: translateY(-50%);
-            }
-            .modal-close { top: 12px; left: 12px; }
-            /* CHANGE P2-ZOOM: 窄屏收斂尺寸 — 375px 仍清楚可讀，但不搶器物畫面 */
-            .modal-zoom-hint {
-                left: 12px;
-                bottom: 12px;
-                font-size: 0.6875rem;
-                letter-spacing: 0.1em;
-                padding: 5px 9px;
-            }
-            .modal-right {
-                width: 100%;
-                min-height: 0;
-                flex: 1;
-                padding: 24px 20px 32px;
-                border-left: 0;
-                border-top: var(--rule-hair);
-            }
-            .modal-dossier-head {
-                margin-bottom: 20px;
-                font-size: 0.56rem;
-            }
-            .modal-title { font-size: 1.55rem; margin-bottom: 20px; }
-            .modal-era { margin-bottom: 10px; }
-            .modal-facts {
-                margin-bottom: 24px;
-                padding: 12px 0;
-            }
-            .modal-fact { padding: 0 9px; }
-            .modal-fact dt { font-size: 0.58rem; }
-            .modal-fact dd { font-size: 0.76rem; }
-            .modal-section { margin-bottom: 22px; }
-            .modal-story { font-size: 1rem; line-height: 1.9; }
             .card-detail-link { margin-top: 2px; }
             .contact-section { padding: 60px 24px; }
             .contact-title { font-size: 1.5rem; letter-spacing: 0.3rem; }
             .contact-line-btn { padding: 14px 28px; font-size: 0.9rem; }
-
-            .skeleton-card { flex-direction: column !important; }
-            .skeleton-img { width: 100% !important; height: 240px !important; }
-            .skeleton-info { width: 100%; padding: 24px 20px; }
 
             /* Phase 2 role geometry overrides the legacy variant heights. */
             .gallery-container {
@@ -2298,241 +1680,6 @@
                 margin-right: 40px;
                 padding: 0 !important;
             }
-            .skeleton-card--lead .skeleton-img { height: 310px !important; }
-            .skeleton-card--catalogue .skeleton-img { height: 250px !important; }
-        }
-
-        /* =========================================================
-           PHASE 3 — private-viewing object dossier
-           Keep the existing zoom, pan, navigation and data contract;
-           refine only the visual hierarchy and responsive reading flow.
-           ========================================================= */
-        .modal-overlay {
-            padding: 24px;
-            background: rgba(18, 18, 16, 0.91);
-            backdrop-filter: blur(5px);
-            -webkit-backdrop-filter: blur(5px);
-        }
-        .modal-content {
-            width: min(100%, 1360px);
-            max-width: 1360px;
-            height: min(92dvh, 860px);
-            max-height: 92dvh;
-            border-color: rgba(196, 154, 69, 0.38);
-            box-shadow: 0 34px 90px rgba(0, 0, 0, 0.42);
-        }
-        .modal-left {
-            width: 56%;
-            padding: 56px 48px 44px;
-            background:
-                radial-gradient(circle at 50% 46%, rgba(247, 244, 237, 0.06), transparent 42%),
-                linear-gradient(145deg, #272621 0%, #151513 100%);
-            box-shadow: inset -1px 0 rgba(196, 154, 69, 0.16),
-                        inset 0 0 110px rgba(0, 0, 0, 0.32);
-        }
-        .modal-left::before {
-            background:
-                linear-gradient(90deg, rgba(196, 154, 69, 0.04), transparent 18%, transparent 82%, rgba(196, 154, 69, 0.04)),
-                linear-gradient(180deg, rgba(255, 255, 255, 0.012), transparent 35%, rgba(0, 0, 0, 0.12));
-        }
-        .modal-image-plate {
-            width: min(88%, 720px);
-            height: min(80%, 690px);
-            background: rgba(0, 0, 0, 0.12);
-            border-color: rgba(247, 244, 237, 0.72);
-            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.32);
-        }
-        .modal-stage-index {
-            top: 26px;
-            right: 28px;
-            letter-spacing: 0.18em;
-        }
-        .modal-zoom-hint {
-            left: 24px;
-            bottom: 20px;
-            color: rgba(247, 244, 237, 0.78);
-            background: rgba(17, 17, 15, 0.68);
-            border-color: rgba(196, 154, 69, 0.38);
-        }
-        .modal-close {
-            top: 22px;
-            left: 24px;
-            background: rgba(15, 15, 13, 0.48);
-        }
-        .modal-nav.prev { left: 18px; }
-        .modal-nav.next { left: calc(56% - 62px); }
-        .modal-right {
-            width: 44%;
-            padding: 34px 48px 0;
-            background:
-                linear-gradient(rgba(255, 253, 248, 0.93), rgba(247, 244, 237, 0.97)),
-                repeating-linear-gradient(0deg, rgba(83, 68, 38, 0.025) 0, rgba(83, 68, 38, 0.025) 1px, transparent 1px, transparent 4px);
-        }
-        .modal-dossier-head {
-            margin-bottom: 30px;
-            padding-bottom: 14px;
-            border-bottom-color: rgba(138, 42, 42, 0.34);
-        }
-        .modal-title {
-            max-width: 18em;
-            margin-bottom: 24px;
-            font-size: clamp(1.8rem, 2.35vw, 2.35rem);
-            line-height: 1.28;
-        }
-        .modal-era { margin-bottom: 14px; }
-        .modal-facts {
-            margin-bottom: 28px;
-            padding: 16px 0;
-        }
-        .modal-fact dt { margin-bottom: 7px; }
-        .modal-fact dd { font-size: 0.86rem; }
-        .modal-section { margin-bottom: 28px; }
-        .modal-section-title {
-            margin-bottom: 14px;
-            color: var(--seal-red);
-            font-size: 0.8rem;
-        }
-        .modal-section-title::after { background: rgba(138, 42, 42, 0.22); }
-        .modal-tags {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 7px 14px;
-            margin: 0;
-        }
-        .modal-tags .tag {
-            position: relative;
-            margin: 0;
-            padding-left: 11px;
-            color: var(--fg-2);
-            font-size: 0.78rem;
-        }
-        .modal-tags .tag::before {
-            content: '';
-            position: absolute;
-            left: 0;
-            top: 0.7em;
-            width: 4px;
-            height: 4px;
-            border: 1px solid var(--gold-700);
-            transform: rotate(45deg);
-        }
-        .modal-highlight-quote {
-            margin: 2px 0 28px;
-            padding: 14px 18px;
-            background: rgba(196, 154, 69, 0.055);
-        }
-        .modal-display-note { background: rgba(196, 154, 69, 0.045); }
-        .modal-action-bar {
-            position: sticky;
-            bottom: 0;
-            z-index: 3;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 20px;
-            margin: auto -48px 0;
-            padding: 18px 48px 22px;
-            border-top: 1px solid rgba(138, 42, 42, 0.22);
-            background: rgba(247, 244, 237, 0.96);
-            backdrop-filter: blur(6px);
-            -webkit-backdrop-filter: blur(6px);
-        }
-        .modal-action-caption {
-            color: var(--fg-muted);
-            font-family: var(--font-latin);
-            font-size: 0.58rem;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-        }
-        .modal-action {
-            flex: 0 0 auto;
-            margin: 0;
-            padding: 10px 24px;
-        }
-        .modal-img:focus-visible {
-            outline: 2px solid var(--gold-500);
-            outline-offset: -4px;
-        }
-
-        @media (max-width: 1100px) and (min-width: 769px) {
-            .modal-overlay { padding: 18px; }
-            .modal-left { width: 52%; padding: 50px 30px 38px; }
-            .modal-right { width: 48%; padding: 30px 36px 0; }
-            .modal-nav.next { left: calc(52% - 58px); }
-            .modal-image-plate { width: 92%; height: 78%; }
-            .modal-title { font-size: 1.85rem; }
-            .modal-action-bar {
-                margin-right: -36px;
-                margin-left: -36px;
-                padding-right: 36px;
-                padding-left: 36px;
-            }
-        }
-
-        @media (max-width: 768px) {
-            .modal-overlay {
-                align-items: center;
-                padding: 6px;
-                backdrop-filter: none;
-                -webkit-backdrop-filter: none;
-            }
-            .modal-content {
-                width: 100%;
-                height: 96dvh;
-                max-height: 96dvh;
-                border-radius: 0;
-            }
-            .modal-left {
-                width: 100%;
-                height: 40dvh;
-                min-height: 250px;
-                padding: 48px 16px 24px;
-            }
-            .modal-image-plate {
-                width: calc(100% - 34px);
-                height: calc(100% - 22px);
-            }
-            .modal-stage-index { top: 14px; right: 16px; }
-            .modal-close { top: 10px; left: 10px; }
-            .modal-nav {
-                top: 20dvh;
-                bottom: auto;
-                transform: translateY(-50%);
-                background: rgba(17, 17, 15, 0.52);
-            }
-            .modal-nav.prev { left: 10px; }
-            .modal-nav.next { left: auto; right: 10px; }
-            .modal-zoom-hint {
-                left: 14px;
-                bottom: 10px;
-                font-size: 0.6875rem;
-            }
-            .modal-right {
-                width: 100%;
-                min-height: 0;
-                padding: 22px 20px 0;
-            }
-            .modal-dossier-head {
-                margin-bottom: 18px;
-                padding-bottom: 10px;
-            }
-            .modal-title {
-                margin-bottom: 18px;
-                font-size: 1.5rem;
-            }
-            .modal-facts {
-                margin-bottom: 22px;
-                padding: 12px 0;
-            }
-            .modal-section { margin-bottom: 22px; }
-            .modal-story { font-size: 0.98rem; line-height: 1.85; }
-            .modal-action-bar {
-                margin-right: -20px;
-                margin-left: -20px;
-                padding: 14px 20px max(16px, env(safe-area-inset-bottom));
-            }
-            .modal-action-caption { display: none; }
-            .modal-action { width: 100%; text-align: center; }
         }
 
         /* =========================================================
@@ -2717,8 +1864,6 @@
 
         .gallery-heading,
         .item-name,
-        .modal-title,
-        .modal-section-title,
         .empty-state p {
             font-family: var(--font-editorial);
         }
@@ -2727,14 +1872,7 @@
         .cat-count,
         .item-era,
         .badge,
-        .card-detail-link,
-        .modal-era,
-        .modal-dossier-head,
-        .modal-fact dt,
-        .modal-fact dd,
-        .modal-tags .tag,
-        .modal-action,
-        .modal-action-caption {
+        .card-detail-link {
             font-family: var(--font-interface);
             font-weight: 400;
         }
@@ -2855,29 +1993,6 @@
             font-size: 0.75rem;
             letter-spacing: 0.06em;
         }
-        /* 介面字級地板：任何 metadata 不低於 11px */
-        .modal-stage-index,
-        .modal-dossier-head,
-        .modal-fact dt,
-        .modal-action-caption { font-size: 0.6875rem; }
-
-        .modal-title {
-            letter-spacing: 0.018em;
-            line-height: 1.36;
-        }
-        .modal-section-title {
-            letter-spacing: 0.1em;
-        }
-        .modal-era,
-        .modal-dossier-head,
-        .modal-fact dt,
-        .modal-action-caption {
-            letter-spacing: 0.11em;
-        }
-        .modal-fact dd { line-height: 1.55; }
-        .modal-action {
-            letter-spacing: 0.1em;
-        }
 
         @media (max-width: 1200px) and (min-width: 769px) {
             .gallery-container { gap: 24px 20px; }
@@ -2917,7 +2032,6 @@
             }
             .card--catalogue .item-name,
             .card--catalogue.card--feature .item-name { font-size: 1.02rem; }
-            .modal-title { letter-spacing: 0.01em; }
         }
 
         /* PHASE 6 — 375px object proof in the first viewport.
@@ -2969,10 +2083,7 @@
         .cat-btn:focus-visible,
         .menu-toggle:focus-visible,
         .header-nav a:focus-visible,
-        .modal-close:focus-visible,
-        .modal-nav:focus-visible,
         .contact-line-btn:focus-visible,
-        .modal-action:focus-visible,
         #backToTop:focus-visible {
             outline: 2px solid var(--gold);
             outline-offset: 2px;
@@ -3157,17 +2268,6 @@
             height: auto !important;
             aspect-ratio: 1 / 1;
         }
-        .skeleton-card--catalogue .skeleton-img {
-            height: auto !important;
-            aspect-ratio: 1 / 1;
-        }
-        .modal-image-plate {
-            width: min(92%, 900px);
-            height: min(84%, 760px);
-            border: 0;
-            background: transparent;
-            box-shadow: none;
-        }
 
         /* CHANGE OBJECT-WHOLE: 首件大圖隨文字欄等高，消除圖片下方多出的一條空白。 */
         @media (min-width: 769px) {
@@ -3192,7 +2292,6 @@
             .card--lead.card--portrait .img-box,
             .card--lead.card--landscape .img-box,
             .card--lead.card--feature .img-box { height: 420px !important; }
-            .skeleton-card--lead .skeleton-img { height: 420px !important; }
         }
         /* CHANGE TABLET-GRID: 手機維持單欄，圖框 5:4、箭頭併入規格行，每張卡少一條空白列。 */
         @media (max-width: 599px) {
@@ -3200,7 +2299,6 @@
             .card--catalogue.card--portrait .img-box,
             .card--catalogue.card--landscape .img-box,
             .card--catalogue.card--feature .img-box { aspect-ratio: 5 / 4; }
-            .skeleton-card--catalogue .skeleton-img { aspect-ratio: 5 / 4; }
             .card--catalogue .info-box,
             .card--catalogue.card--portrait .info-box,
             .card--catalogue.card--landscape .info-box,
@@ -3233,13 +2331,7 @@
         .header-nav a { font-size: 0.875rem; }
         .cat-count,
         .story-more,
-        .card--catalogue .material-badges::before,
-        #modalStageCategory,
-        .modal-stage-index,
-        .modal-dossier-head,
-        .modal-fact dt,
-        .modal-action-caption,
-        .modal-zoom-hint { font-size: 0.75rem; }
+        .card--catalogue .material-badges::before { font-size: 0.75rem; }
         .item-era,
         .card--catalogue .item-era,
         .card--catalogue.card--feature .item-era,
@@ -3396,12 +2488,413 @@
         .cat-btn:focus-visible,
         .menu-toggle:focus-visible,
         .header-nav a:focus-visible,
-        .modal-close:focus-visible,
-        .modal-nav:focus-visible,
-        .modal-img:focus-visible,
-        .modal-action:focus-visible,
         .item-name-btn:focus-visible,
         #backToTop:focus-visible { outline-color: var(--ink); }
+        /* =========================================================
+           2026-12 瀏覽體驗（詳情、分類列、目錄節奏、載入）
+           詳情彈窗的樣式只寫在這裡；原本散在五層覆寫中，已合併。
+           ========================================================= */
+        /* CHANGE DETAIL-PLATE: 詳情以照片為主。原本手機的直幅照片只有 159×212px，點進去反而比目錄小。
+           中性襯底取代黑底；除了手機的關閉鍵，照片上不放按鈕、縮圖或標籤；年代與分類只寫一次。 */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 300;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            padding: 24px;
+            background: rgba(28, 27, 24, 0.72);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.24s ease-out, visibility 0.24s;
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal-overlay.closing {
+            opacity: 0;
+            transition: opacity 0.18s ease-out, visibility 0.18s;
+        }
+        .modal-content {
+            position: relative;
+            display: flex;
+            width: 100%;
+            max-width: 1360px;
+            height: 100%;
+            max-height: 900px;
+            overflow: hidden;
+            background: var(--paper);
+            transform: translateY(10px);
+            transition: transform 0.24s var(--ease-out);
+        }
+        .modal-overlay.active .modal-content { transform: none; }
+        .modal-content:focus { outline: none; }
+        .modal-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: var(--paper);
+            color: var(--ink);
+            font-size: 1.125rem;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        /* 照片區 */
+        .modal-left {
+            box-sizing: border-box;
+            display: flex;
+            flex: 0 0 60%;
+            flex-direction: column;
+            min-width: 0;
+            padding: 32px 32px 0;
+            background: var(--mat);
+        }
+        .modal-image-plate {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+        .modal-img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            cursor: zoom-in;
+            transition: transform 0.24s var(--ease-out);
+        }
+        .modal-img.is-loading { opacity: 0; }
+        .modal-img.zoomed { cursor: grab; }
+        /* CHANGE D6: 拖曳中停用 transition，平移才跟手 */
+        .modal-img.panning { transition: none; cursor: grabbing; }
+
+        /* CHANGE R10-MEDIA: 多角度影像以縮圖列與前後鍵手動切換，不自動輪播；44px 觸控目標。
+           前後鍵移到照片下方的資訊列，不再與「上一件／下一件」並排混淆，也不遮住器物。 */
+        .modal-media-bar {
+            display: flex;
+            flex: none;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 52px;
+            color: var(--fg-2);
+            font-family: var(--font-interface);
+            font-size: 0.8125rem;
+            letter-spacing: 0.06em;
+        }
+        .modal-media-pager { display: flex; align-items: center; gap: 4px; }
+        .modal-media-pager[hidden] { display: none; }
+        .modal-media-nav {
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: var(--ink);
+            font-size: 1.375rem;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .modal-media-rail {
+            display: flex;
+            flex: none;
+            gap: 8px;
+            padding: 3px 3px 20px;
+            overflow-x: auto;
+            scrollbar-width: thin;
+        }
+        .modal-media-rail[hidden] { display: none; }
+        .modal-media-thumb {
+            flex: 0 0 60px;
+            width: 60px;
+            height: 60px;
+            padding: 0;
+            border: 0;
+            background: var(--paper-300);
+            cursor: pointer;
+        }
+        .modal-media-thumb[aria-current="true"] { box-shadow: 0 0 0 1px var(--mat), 0 0 0 2px var(--ink); }
+        .modal-media-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+        /* 文字區 */
+        .modal-right {
+            box-sizing: border-box;
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            min-width: 0;
+            padding: 40px 48px 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
+        }
+        .modal-era {
+            margin: 0 48px 8px 0;
+            color: var(--fg-2);
+            font-family: var(--font-interface);
+            font-size: 0.875rem;
+            line-height: 1.5;
+            letter-spacing: 0.08em;
+        }
+        .modal-title {
+            margin: 0 0 20px;
+            color: var(--fg-1);
+            font-family: var(--font-editorial);
+            font-size: clamp(1.625rem, 2.1vw, 2rem);
+            font-weight: 400;
+            line-height: 1.42;
+            letter-spacing: 0.018em;
+            text-wrap: pretty;
+        }
+        .modal-facts {
+            margin: 0 0 28px;
+            padding: 0 0 20px;
+            border-bottom: var(--rule-hair);
+            font-family: var(--font-interface);
+            font-size: 0.875rem;
+            line-height: 1.6;
+        }
+        .modal-fact { display: flex; gap: 16px; }
+        .modal-fact dt { color: var(--fg-muted); letter-spacing: 0.08em; }
+        .modal-fact dd { margin: 0; color: var(--fg-1); overflow-wrap: anywhere; }
+        .modal-section { margin: 0 0 32px; }
+        .modal-section[hidden] { display: none; }
+        .modal-section-title {
+            margin: 0 0 10px;
+            color: var(--fg-1);
+            font-family: var(--font-editorial);
+            font-size: 1.0625rem;
+            font-weight: 400;
+            letter-spacing: 0.06em;
+        }
+        .modal-story,
+        .modal-display-note {
+            max-width: 36em;
+            margin: 0;
+            color: var(--fg-2);
+            font-family: var(--font-body);
+            font-size: 1.0625rem;
+            line-height: 1.9;
+            white-space: pre-line;
+        }
+        .modal-highlight-quote {
+            margin: 0 0 32px;
+            color: var(--fg-1);
+            font-family: var(--font-editorial);
+            font-size: 1.125rem;
+            line-height: 1.7;
+        }
+        .modal-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 14px;
+            color: var(--fg-muted);
+            font-family: var(--font-interface);
+            font-size: 0.8125rem;
+            line-height: 1.6;
+        }
+        /* 上一件／洽詢／下一件固定在同一列：和照片的角度切換分開，拇指也搆得到。 */
+        .modal-action-bar {
+            position: sticky;
+            bottom: 0;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            flex: none;
+            align-items: center;
+            gap: 12px;
+            margin: auto -48px 0;
+            padding: 14px 48px;
+            border-top: var(--rule-hair);
+            background: var(--paper);
+        }
+        .modal-nav,
+        .modal-action {
+            min-height: 44px;
+            background: transparent;
+            font-family: var(--font-interface);
+            font-size: 0.9375rem;
+            letter-spacing: 0.06em;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .modal-nav { padding: 0; border: 0; color: var(--fg-1); }
+        .modal-nav.prev { justify-self: start; }
+        .modal-nav.next { grid-column: 3; justify-self: end; }
+        .modal-nav[hidden] { display: none; }
+        .modal-action {
+            grid-column: 2;
+            padding: 0 28px;
+            border: 1px solid var(--seal-red);
+            border-radius: 2px;
+            color: var(--seal-red);
+            transition: background-color 0.16s ease, color 0.16s ease;
+        }
+        @media (hover: hover) {
+            .modal-action:hover { background: var(--seal-red); color: var(--paper-100); }
+            .modal-nav:hover { text-decoration: underline; text-decoration-color: var(--gold-500); text-underline-offset: 6px; }
+        }
+        .modal-action:active { background: var(--seal-red); color: var(--paper-100); }
+        .modal-media-nav:focus-visible,
+        .modal-media-thumb:focus-visible,
+        .retry-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+        /* 焦點環內外各一圈，落在深色或淺色照片上都看得到 */
+        .modal-img:focus-visible { outline: none; }
+        .modal-image-plate:has(.modal-img:focus-visible)::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border: 2px solid var(--ink);
+            box-shadow: inset 0 0 0 2px var(--paper);
+            pointer-events: none;
+        }
+
+        @media (max-width: 1100px) and (min-width: 769px) {
+            .modal-overlay { padding: 12px; }
+            .modal-left { flex-basis: 56%; padding: 20px 20px 0; }
+            .modal-right { padding: 32px 28px 0; }
+            .modal-action-bar { gap: 8px; margin-right: -28px; margin-left: -28px; padding: 12px 28px; }
+            .modal-action { padding: 0 18px; }
+        }
+        /* 手機與直式平板：整頁一起捲動，照片滿寬在最上面 */
+        @media (max-width: 768px) {
+            .modal-overlay { padding: 0; }
+            .modal-content {
+                flex-direction: column;
+                height: 100dvh;
+                max-height: none;
+                overflow-y: auto;
+                overscroll-behavior: contain;
+            }
+            .modal-close {
+                position: sticky;
+                top: 10px;
+                right: auto;
+                flex: none;
+                align-self: flex-end;
+                margin: 10px 10px -54px 0;
+            }
+            .modal-left { flex: none; padding: 0; }
+            .modal-image-plate {
+                flex: none;
+                width: 100%;
+                max-height: 62dvh;
+                aspect-ratio: var(--photo-ratio, 3 / 4);
+            }
+            .modal-media-bar { min-height: 44px; padding: 0 6px 0 20px; }
+            .modal-media-rail { padding: 3px 20px 14px; }
+            .modal-right { flex: 1 0 auto; padding: 20px 20px 0; overflow: visible; }
+            .modal-era { margin-right: 0; margin-bottom: 4px; }
+            .modal-title { margin-bottom: 14px; font-size: 1.5rem; }
+            .modal-facts { margin-bottom: 22px; padding-bottom: 16px; }
+            .modal-action-bar {
+                margin-right: -20px;
+                margin-left: -20px;
+                padding: 10px 20px max(10px, env(safe-area-inset-bottom));
+            }
+            .modal-action { padding: 0 22px; }
+        }
+        @media (min-width: 769px) and (max-height: 520px) {
+            .modal-overlay { padding: 0; }
+            .modal-left { padding: 10px 16px 0; }
+            .modal-media-bar { min-height: 44px; }
+            .modal-right { padding-top: 18px; }
+        }
+
+        /* CHANGE RAIL-STICKY: 分類列捲動時停在頂端，看到第 40 件也能直接換類別。
+           .page-wrapper 原為 overflow:hidden，會讓 sticky 失效，改用 clip。頁首本來就會隨頁面捲走
+           （.page-wrapper 的 transform 使 fixed 失效），這裡寫明為 absolute，減少動態模式下才會一致。 */
+        .page-wrapper { overflow: clip; }
+        #main-header { position: absolute; }
+        .category-rail-wrap {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background: var(--paper);
+        }
+        .rail-anchor { scroll-margin-top: 0; }
+        /* 換類別時由程式決定捲動位置；瀏覽器的捲動錨定會把它推偏約一列 */
+        .gallery-main { scroll-margin-top: 68px; overflow-anchor: none; }
+        #contact { scroll-margin-top: 0; }
+
+        /* 整張卡（含照片）都是觸控區，品名不必再撐 44px；單行與雙行品名的上下間距才會一致。 */
+        .card--catalogue .item-name-btn,
+        .featured-name .item-name-btn { min-height: 0; }
+        .card--catalogue { overflow: visible; }  /* 品名的焦點環不被卡片裁掉左右兩側 */
+        .card--catalogue .item-era,
+        .card--catalogue.card--feature .item-era { margin-bottom: 4px; }
+        .card--catalogue .item-name,
+        .card--catalogue.card--feature .item-name { margin-bottom: 6px; }
+
+        /* CHANGE GRID-DENSITY: 手機改雙欄。63 件中 45 件是直幅照片，單欄 5:4 圖框裡的直幅照片只有約 185px 寬，
+           兩側都是空襯底；雙欄 3:4 圖框的照片仍有約 165px 寬，頁面長度不到一半。
+           769–1200px 由兩欄改三欄，照片大小與 1440px 相同。 */
+        @media (min-width: 769px) and (max-width: 1200px) {
+            .gallery-container { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            #scroll-seal { display: none; }  /* 1024px 時會貼到「洽詢」連結 */
+        }
+        @media (max-width: 768px) {
+            #scroll-progress-wrap { display: none; }
+            .cat-btn { min-width: 0; }
+            .gallery-main { scroll-margin-top: 56px; }
+        }
+        @media (max-width: 599px) {
+            .gallery-container {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 28px 12px;
+            }
+            .card--catalogue .img-box,
+            .card--catalogue.card--portrait .img-box,
+            .card--catalogue.card--landscape .img-box,
+            .card--catalogue.card--feature .img-box { aspect-ratio: 3 / 4; padding: 0; }
+            .card--catalogue .info-box,
+            .card--catalogue.card--portrait .info-box,
+            .card--catalogue.card--landscape .info-box,
+            .card--catalogue.card--feature .info-box { padding-top: 10px !important; }
+            .card--catalogue .material-badges { padding-right: 0; }
+            .card--catalogue .item-name-btn { -webkit-line-clamp: 3; }
+            .card--lead { grid-column: 1 / -1; }
+        }
+
+        /* CHANGE LOAD-STATES: 骨架與正式卡片同尺寸、同襯底，載入完成時版面不跳動；錯誤態可直接重試。 */
+        .skeleton-plate { aspect-ratio: 1 / 1; background: var(--mat); }
+        .skeleton-text { width: 60%; height: 14px; margin-top: 16px; background: var(--mat); }
+        .skeleton-text + .skeleton-text { width: 85%; margin-top: 10px; }
+        @media (max-width: 599px) { .skeleton-plate { aspect-ratio: 3 / 4; } }
+        .plate-status {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            margin: 0;
+            color: var(--fg-2);
+            font-family: var(--font-interface);
+            font-size: 0.875rem;
+            letter-spacing: 0.1em;
+        }
+        .empty-state { grid-column: 1 / -1; box-sizing: border-box; }
+        .retry-btn {
+            min-height: 44px;
+            margin-top: 24px;
+            padding: 0 28px;
+            border: 1px solid var(--ink);
+            border-radius: 2px;
+            background: transparent;
+            color: var(--ink);
+            font-family: var(--font-interface);
+            font-size: 0.9375rem;
+            letter-spacing: 0.06em;
+            cursor: pointer;
+        }
     </style>
 </head>
 
@@ -3443,7 +2936,7 @@
                     <span></span>
                 </button>
                 <nav class="header-nav" id="headerNav" aria-label="主要導覽">
-                    <a href="#categoryFilter">分類</a>
+                    <a href="#categories">分類</a>
                     <a href="#main-content">典藏</a>
                     <a href="#contact">洽詢</a>
                 </nav>
@@ -3525,6 +3018,8 @@
         <!-- CHANGE R5-SEMANTIC: div → nav，分類列成為可跳轉的 navigation landmark
              （報讀器 D／landmark 鍵可直接跳到此；class 保持不變，CSS 與 closest('.category-rail-wrap') 皆不受影響）。
              aria-label 用「器物分類」，內層 tablist 保留較長的「器物分類篩選」，兩者不重複。 -->
+        <!-- sticky 元素本身不能當錨點（已停在頂端時瀏覽器不會捲動），落點放在它前面 -->
+        <div id="categories" class="rail-anchor"></div>
         <nav class="category-rail-wrap" aria-label="器物分類">
             <div class="category-rail" id="categoryFilter"
                  role="tablist" aria-label="器物分類篩選">
@@ -3629,51 +3124,34 @@
              aria-labelledby="modalTitle"
              tabindex="-1">
             <button class="modal-close" aria-label="關閉典藏詳情" onclick="closeModal()">✕</button>
-            <!-- CHANGE B2: 上下藏品導覽 -->
-            <button class="modal-nav prev" id="modalPrev" aria-label="上一件典藏" onclick="navigateModal(-1)">‹</button>
-            <button class="modal-nav next" id="modalNext" aria-label="下一件典藏" onclick="navigateModal(1)">›</button>
             <div class="modal-left">
-                <div class="modal-stage-index" aria-hidden="true">
-                    <span id="modalStageCategory">PRIVATE VIEW</span>
-                </div>
                 <div class="modal-image-plate">
-                    <button class="modal-media-nav prev" id="modalMediaPrev" type="button" hidden
-                            aria-label="上一張角度" onclick="navigateModalImage(-1)">‹</button>
                     <!-- CHANGE D3: 放大圖鍵盤可達 — role=button + tabindex + aria-pressed（狀態由 JS 同步；aria-label 於 openModal 動態帶入品名） -->
-                    <img src="" alt="典藏詳情圖" class="modal-img" id="modalImg" referrerpolicy="no-referrer" decoding="async"
+                    <img alt="典藏詳情圖" class="modal-img" id="modalImg" referrerpolicy="no-referrer" decoding="async"
                          role="button" tabindex="0" aria-pressed="false">
-                    <button class="modal-media-nav next" id="modalMediaNext" type="button" hidden
-                            aria-label="下一張角度" onclick="navigateModalImage(1)">›</button>
                 </div>
-                <div class="modal-media-rail" id="modalMediaRail" aria-label="藏品角度縮圖" hidden></div>
-                <!-- CHANGE P2-ZOOM: 可見細看提示 — 純視覺；aria-hidden 避免與 modalImg 的 aria-label 重複朗讀 -->
-                <div class="modal-zoom-hint" id="modalZoomHint" aria-hidden="true">＋ 點按細看</div>
+                <div class="modal-media-bar">
+                    <!-- CHANGE P2-ZOOM: 可見細看提示 — 純視覺；aria-hidden 避免與 modalImg 的 aria-label 重複朗讀 -->
+                    <span class="modal-zoom-hint" id="modalZoomHint" aria-hidden="true">＋ 點按細看</span>
+                    <div class="modal-media-pager" id="modalMediaPager" hidden>
+                        <button class="modal-media-nav prev" id="modalMediaPrev" type="button"
+                                aria-label="上一張角度" onclick="navigateModalImage(-1)">‹</button>
+                        <span id="modalMediaCount"></span>
+                        <button class="modal-media-nav next" id="modalMediaNext" type="button"
+                                aria-label="下一張角度" onclick="navigateModalImage(1)">›</button>
+                    </div>
+                </div>
+                <div class="modal-media-rail" id="modalMediaRail" role="group" aria-label="藏品角度縮圖" hidden></div>
             </div>
             <div class="modal-right">
-                <div class="modal-dossier-head" aria-hidden="true">
-                    <span>Object dossier</span>
-                    <span>吉寶軒典藏細覽</span>
-                </div>
                 <div class="modal-era" id="modalEra"></div>
                 <h2 class="modal-title" id="modalTitle"></h2>
-                <dl class="modal-facts" aria-label="器物資料">
-                    <div class="modal-fact">
-                        <dt>年代</dt>
-                        <dd id="modalFactEra"></dd>
-                    </div>
-                    <div class="modal-fact">
-                        <dt>類別</dt>
-                        <dd id="modalFactCategory"></dd>
-                    </div>
+                <dl class="modal-facts" id="modalFacts" aria-label="器物資料">
                     <div class="modal-fact">
                         <dt>材質</dt>
                         <dd id="modalFactMaterial"></dd>
                     </div>
                 </dl>
-                <section class="modal-section modal-tags-section" id="modalTagsSection" aria-labelledby="modalTagsTitle" hidden>
-                    <h3 class="modal-section-title" id="modalTagsTitle">圖錄索引</h3>
-                    <div class="modal-tags" id="modalTags"></div>
-                </section>
                 <section class="modal-section" aria-labelledby="modalContextTitle">
                     <h3 class="modal-section-title" id="modalContextTitle">器物脈絡</h3>
                     <div class="modal-story" id="modalStory"></div>
@@ -3684,14 +3162,17 @@
                     <h3 class="modal-section-title" id="modalDisplayTitle">陳設筆記</h3>
                     <p class="modal-display-note" id="modalDisplayRec"></p>
                 </section>
+                <section class="modal-section modal-tags-section" id="modalTagsSection" aria-labelledby="modalTagsTitle" hidden>
+                    <h3 class="modal-section-title" id="modalTagsTitle">圖錄索引</h3>
+                    <div class="modal-tags" id="modalTags"></div>
+                </section>
                 <!-- DD-103: 市場參考需要完整來源與人工覆核契約；舊 refPrice/refItem 不在此先行呈現。 -->
                 <!-- CHANGE TIER A4: 術語統一「典藏」 -->
                 <div class="modal-action-bar">
-                    <span class="modal-action-caption" aria-hidden="true">Private viewing enquiry</span>
-                    <button class="modal-action"
-                            onclick="closeModal(); setTimeout(() => document.getElementById('contact').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}), 280);">
-                        洽詢典藏
-                    </button>
+                    <!-- CHANGE B2: 上下藏品導覽 -->
+                    <button class="modal-nav prev" id="modalPrev" type="button" aria-label="上一件典藏" onclick="navigateModal(-1)">‹ 上一件</button>
+                    <button class="modal-action" type="button" onclick="enquireFromModal()">洽詢典藏</button>
+                    <button class="modal-nav next" id="modalNext" type="button" aria-label="下一件典藏" onclick="navigateModal(1)">下一件 ›</button>
                 </div>
             </div>
         </div>
@@ -3920,7 +3401,7 @@
         const DRIVE_THUMBNAIL_WIDTHS = [480, 720, 1000, 1400, 2000];
         const CARD_IMAGE_SIZES = {
             lead: '(max-width: 768px) calc(100vw - 32px), (max-width: 1200px) calc(54vw - 43px), 708px',
-            catalogue: '(max-width: 599px) calc(100vw - 32px), (max-width: 768px) calc((100vw - 52px) / 2), (max-width: 1200px) calc((100vw - 104px) / 2), 290px'
+            catalogue: '(max-width: 599px) calc((100vw - 44px) / 2), (max-width: 768px) calc((100vw - 52px) / 2), (max-width: 1200px) 30vw, 290px'
         };
         function driveThumbnailUrl(fileId, width) {
             return `https://drive.google.com/thumbnail?id=${fileId}&sz=w${width}`;
@@ -3955,8 +3436,15 @@
         function renderFeaturedLoading() {
             document.getElementById('featuredGrid').innerHTML = FEATURED_UUIDS.map((_, i) => `
                 <div class="featured-item is-loading${i === 0 ? ' featured-item--lead' : ''}" aria-hidden="true">
-                    <div class="featured-plate"></div><p class="featured-meta">·</p><p class="featured-name">·</p>
+                    <div class="featured-plate">${i === 0 ? '<p class="plate-status">載入典藏中</p>' : ''}</div><p class="featured-meta">·</p><p class="featured-name">·</p>
                 </div>`).join('');
+        }
+        /* CHANGE FEATURED-LAST: 精選五件在目錄中排到最後，不再緊接著精選區重複出現；件數不變。
+           直接排序資料，上一件／下一件的順序因此與畫面一致。名單不齊（精選區收起）時維持原順序。 */
+        function orderCatalogue(items) {
+            const featured = FEATURED_UUIDS.map(uuid => items.find(item => item.uuid === uuid)).filter(Boolean);
+            if (featured.length < FEATURED_UUIDS.length) return items;
+            return items.filter(item => !featured.includes(item)).concat(featured);
         }
         function renderFeatured() {
             const section = document.getElementById('featured');
@@ -3973,6 +3461,7 @@
                 const id = driveIdOf(item.imageUrl);
                 const article = document.createElement('article');
                 article.className = 'featured-item' + (i === 0 ? ' featured-item--lead' : '');
+                article.dataset.idx = index;
                 const sizes = i === 0
                     ? '(max-width: 899px) calc(100vw - 32px), 540px'
                     : '(max-width: 899px) 50vw, 320px';
@@ -3998,24 +3487,7 @@
             if (el) el.textContent = msg;
         }
 
-        const revealObserver = new IntersectionObserver((entries, observer) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    /* CHANGE R6-LAYER: 入場期間才掛 is-animating，900ms 後拆。
-                       原本寫 style.willChange='auto' 是用 inline 蓋掉基礎規則；基礎規則移除後
-                       改為加/減 class，語意一致且不留 inline 樣式殘渣。 */
-                    entry.target.classList.add('is-visible', 'is-animating');
-                    // Clear stagger delay + release GPU layer after reveal completes
-                    setTimeout(() => {
-                        entry.target.style.transitionDelay = '0ms';
-                        entry.target.classList.remove('is-animating');
-                    }, 900);
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, { threshold: 0.15 });
-
-        /* CHANGE E1: 漸進式圖片載入 IntersectionObserver — blur-in reveal */
+        /* CHANGE E1: 漸進式圖片載入 IntersectionObserver */
         const lazyImageObserver = new IntersectionObserver((entries, observer) => {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
@@ -4035,7 +3507,7 @@
                             img.removeAttribute('data-srcset');
                             img.removeAttribute('data-sizes');
                         };
-                        /* CHANGE R8-IMG: 保持 data-* 到進入 50px observer root margin，避免尚未可見的卡片提早請求任一候選。 */
+                        /* CHANGE R8-IMG: 保持 data-* 到接近視窗才請求，遠處的卡片不提早下載任何候選。 */
                         if (img.dataset.srcset) {
                             img.srcset = img.dataset.srcset;
                             img.sizes = img.dataset.sizes || '100vw';
@@ -4053,7 +3525,7 @@
                     observer.unobserve(img);
                 }
             });
-        }, { rootMargin: '50px' });
+        }, { rootMargin: '800px 0px' }); /* 提前約一個畫面載入，捲到時照片已在 */
 
         /* ============ Boot ============ */
         document.addEventListener('DOMContentLoaded', () => {
@@ -4119,11 +3591,18 @@
                 if (e.target === this) closeModal();
             });
 
+            /* CHANGE DETAIL-BACK: 手機的返回鍵／返回手勢先關閉詳情，不再直接離開網站。 */
+            window.addEventListener('popstate', () => {
+                if (modalBackPending) { modalBackPending = false; settleModalReturn(); return; }
+                const overlay = document.getElementById('artifactModal');
+                if (overlay.classList.contains('active') && !overlay.classList.contains('closing')) { closeModal(true); settleModalReturn(); }
+            });
+
             /* CHANGE TIER A3 + B2: ESC closes, ← → navigates modal */
             document.addEventListener('keydown', e => {
                 const isOpen = document.getElementById('artifactModal').classList.contains('active');
-                if (e.key === 'Escape') { closeModal(); return; }
                 if (!isOpen) return;
+                if (e.key === 'Escape') { closeModal(); return; }
                 const inMediaStage = e.target instanceof Element && Boolean(e.target.closest('.modal-left'));
                 if (e.key === 'ArrowLeft')  { e.preventDefault(); inMediaStage && currentModalImages.length > 1 ? navigateModalImage(-1) : navigateModal(-1); }
                 if (e.key === 'ArrowRight') { e.preventDefault(); inMediaStage && currentModalImages.length > 1 ? navigateModalImage(1) : navigateModal(1); }
@@ -4376,59 +3855,37 @@
                     /* FIX-09: 記錄目前篩選，供 modal 導覽使用 */
                     activeCategory = cat;
 
-                    // Animated filter transition
-                    const cards = document.querySelectorAll('.card');
-                    const toHide = [];
+                    /* CHANGE FILTER-INSTANT: 篩選立即生效。原本先淡出 0.19s 再逐張彈入，比較類別時每次都要等。 */
                     const toShow = [];
-                    cards.forEach(card => {
-                        const cats = splitCategoryCell(card.dataset.category);
+                    document.querySelectorAll('#gallery .card').forEach(card => {
                         /* CHANGE P2-RAIL: 共用 catMatches — 含「其他」聚合分頁 */
-                        const match = catMatches(cats, cat);
+                        const match = catMatches(splitCategoryCell(card.dataset.category), cat);
+                        card.style.display = match ? '' : 'none';
                         if (match) toShow.push(card);
-                        else toHide.push(card);
                     });
+                    applyCatalogueHierarchy(toShow);
+                    /* The lead role changes at every filter, so its summary
+                       capacity changes even when viewport width does not. */
+                    fitStories();
+                    const visible = toShow.length;
+                    if (emptyEl) { emptyEl.remove(); emptyEl = null; }
+                    if (visible === 0) {
+                        emptyEl = document.createElement('div');
+                        emptyEl.className = 'empty-state';
+                        emptyEl.innerHTML = '<span class="empty-glyph" aria-hidden="true">虛</span><p>此專場尚無典藏</p>';
+                        gallery.appendChild(emptyEl);
+                    }
+                    /* CHANGE QW3: 播報篩選結果供報讀器 */
+                    const catLabelEl = btn.querySelector('.cat-label');
+                    const catLabel = (catLabelEl && catLabelEl.textContent) || (cat === 'all' ? '全部典藏' : cat);
+                    announce(visible === 0 ? `${catLabel}・此專場尚無典藏` : `${catLabel}・共 ${visible} 件典藏`);
 
-                    // Phase 1: fade out non-matching cards
-                    toHide.forEach(card => {
-                        card.classList.remove('filter-showing');
-                        /* CHANGE R6-LAYER: 進退場期間掛 compositor 提示，Phase 2 / 收尾各自拆除 */
-                        card.classList.add('filter-hiding', 'is-animating');
-                    });
-
-                    // Phase 2: after exit completes (180ms), hide + show matching
-                    setTimeout(() => {
-                        toHide.forEach(card => {
-                            /* CHANGE R6-LAYER: 已隱藏 → 立即釋放圖層 */
-                            card.classList.remove('filter-hiding', 'is-animating');
-                            card.style.display = 'none';
-                        });
-                        applyCatalogueHierarchy(toShow);
-                        toShow.forEach((card, i) => {
-                            card.style.display = '';
-                            card.classList.remove('filter-hiding');
-                            card.classList.add('filter-showing', 'is-animating');
-                            card.style.animationDelay = `${Math.min(i, 4) * 60}ms`;
-                        });
-                        /* CHANGE R6-LAYER: cardFilterIn 0.36s + 最大 240ms delay = 600ms，700ms 後全部釋放 */
-                        setTimeout(() => toShow.forEach(card => card.classList.remove('is-animating')), 700);
-                        /* The lead role changes at every filter, so its summary
-                           capacity changes even when viewport width does not. */
-                        fitStories();
-                        // visible count for empty state
-                        const visible = toShow.length;
-                        if (emptyEl) { emptyEl.remove(); emptyEl = null; }
-                        if (visible === 0) {
-                            emptyEl = document.createElement('div');
-                            emptyEl.className = 'empty-state';
-                            emptyEl.innerHTML = '<span class="empty-glyph" aria-hidden="true">虛</span><p>此專場尚無典藏</p>';
-                            gallery.appendChild(emptyEl);
-                        }
-                        /* CHANGE QW3: 播報篩選結果供報讀器 */
-                        const catLabelEl = btn.querySelector('.cat-label');
-                        const catLabel = (catLabelEl && catLabelEl.textContent) || (cat === 'all' ? '全部典藏' : cat);
-                        announce(visible === 0 ? `${catLabel}・此專場尚無典藏` : `${catLabel}・共 ${visible} 件典藏`);
-                    /* CHANGE A3 (Round 24): tighten 240 → 190ms — filter-hiding is 0.18s=180ms + 10ms buffer; old 240ms left a 60ms gap */
-                    }, 190);
+                    /* CHANGE RAIL-STICKY: 在目錄深處換類別時，回到該類別的第一件；選中的分頁捲到看得見的位置。 */
+                    const main = document.getElementById('main-content');
+                    const offset = main.getBoundingClientRect().top - rail.offsetHeight;
+                    if (offset < 0) window.scrollTo({ top: window.scrollY + offset, behavior: 'instant' });
+                    const b = btn.getBoundingClientRect(), r = rail.getBoundingClientRect();
+                    rail.scrollLeft += b.left - r.left - (r.width - b.width) / 2;
                 });
             });
         }
@@ -4484,7 +3941,11 @@
         let currentModalIndex = -1;
         let currentModalImages = [];
         let currentModalImageIndex = 0;
-        let currentModalCategoryLabel = '藏品';
+        /* 從哪一件開啟、在哪個範圍內前後翻（分類結果；從精選開啟而不在該分類時用全部） */
+        let modalOpenedIndex = -1;
+        let modalNavPool = [];
+        let modalBackPending = false;
+        let modalReturn = null;
         const MODAL_VIEW_LABELS = {
             front: '正面', back: '背面', side: '側面', base: '底部', mark: '款識',
             detail: '細節', interior: '內部', condition: '狀況', accessory: '附件', unknown: '角度'
@@ -4538,20 +3999,59 @@
             return idMatch ? `https://drive.google.com/thumbnail?id=${idMatch[1]}&sz=w2000` : (value || IMG_PLACEHOLDER_LG);
         }
 
-        function renderModalImage() {
-            const entry = currentModalImages[currentModalImageIndex];
-            if (!entry) return;
+        /* 列表已經載好的同一張照片，詳情可以立刻顯示 */
+        function loadedThumb(index) {
+            const imgs = document.querySelectorAll(`.featured-item[data-idx="${index}"] img, .card[data-idx="${index}"] .antique-img`);
+            return Array.from(imgs)
+                .filter(img => img.complete && img.naturalWidth && /^https/.test(img.currentSrc))
+                .sort((a, b) => b.naturalWidth - a.naturalWidth)[0] || null;
+        }
+        function setPhotoRatio(img) {
+            if (!img || !img.naturalWidth) return;
+            document.querySelector('.modal-image-plate').style
+                .setProperty('--photo-ratio', `${img.naturalWidth} / ${img.naturalHeight}`);
+        }
+        /* CHANGE DETAIL-SWAP: 換件或換角度時，先顯示已載入或較小的版本，再換成 2000px 原圖。
+           原本要等大圖下載完才更新，期間標題是新的、照片還是上一件。token 確保晚到的舊圖不會蓋上來。 */
+        let modalImageToken = 0;
+        function showModalPhoto(entry, opening) {
             const img = _modalImg();
-            img.onerror = () => { img.onerror = null; img.src = IMG_PLACEHOLDER_LG; };
-            img.src = modalHighResUrl(entry.url);
+            const token = ++modalImageToken;
+            const full = modalHighResUrl(entry.url);
+            const thumb = entry.isPrimary ? loadedThumb(currentModalIndex) : null;
+            if (thumb && opening) setPhotoRatio(thumb);
+            img.classList.add('is-loading');
+            img.onload = () => {
+                if (token !== modalImageToken) return;
+                img.onload = null;
+                img.classList.remove('is-loading');
+                if (opening) setPhotoRatio(img);
+                if (full === img.src) return;
+                const hi = new Image();
+                hi.referrerPolicy = 'no-referrer';
+                hi.onload = () => { if (token === modalImageToken) img.src = full; };
+                hi.src = full;
+            };
+            img.onerror = () => {
+                if (token !== modalImageToken) return;
+                img.onerror = null;
+                img.src = IMG_PLACEHOLDER_LG;
+            };
+            img.src = thumb ? thumb.currentSrc : full.replace('sz=w2000', 'sz=w1000');
+        }
+
+        function renderModalImage(opening = false) {
+            const entry = currentModalImages[currentModalImageIndex];
+            const img = _modalImg();
+            if (!entry) { modalImageToken++; img.onload = null; img.classList.remove('is-loading'); img.src = IMG_PLACEHOLDER_LG; return; }
+            showModalPhoto(entry, opening);
             img.alt = `${modalZoomLabelBase}，${MODAL_VIEW_LABELS[entry.role] || '角度'}照片`;
             const multiple = currentModalImages.length > 1;
-            const prev = document.getElementById('modalMediaPrev');
-            const next = document.getElementById('modalMediaNext');
+            document.getElementById('modalMediaPager').hidden = !multiple;
+            document.getElementById('modalMediaCount').textContent = `${currentModalImageIndex + 1} / ${currentModalImages.length}`;
             const rail = document.getElementById('modalMediaRail');
-            if (prev) { prev.hidden = !multiple; prev.disabled = !multiple; }
-            if (next) { next.hidden = !multiple; next.disabled = !multiple; }
             if (rail) {
+                const hadFocus = rail.contains(document.activeElement);
                 rail.hidden = !multiple;
                 rail.replaceChildren(...currentModalImages.map((image, index) => {
                     const button = document.createElement('button');
@@ -4565,17 +4065,17 @@
                         renderModalImage();
                     });
                     const thumb = document.createElement('img');
-                    thumb.src = image.url;
+                    const thumbId = driveIdOf(image.url);
+                    thumb.src = thumbId ? driveThumbnailUrl(thumbId, 240) : image.url;
+                    thumb.referrerPolicy = 'no-referrer';
                     thumb.alt = '';
                     thumb.loading = 'lazy';
                     button.appendChild(thumb);
                     return button;
                 }));
+                /* 縮圖列重建後把鍵盤焦點放回目前這張 */
+                if (hadFocus && multiple) rail.children[currentModalImageIndex].focus();
             }
-            const stage = document.getElementById('modalStageCategory');
-            if (stage) stage.textContent = multiple
-                ? `${currentModalCategoryLabel} · ${currentModalImageIndex + 1} / ${currentModalImages.length}`
-                : currentModalCategoryLabel;
         }
 
         function navigateModalImage(direction) {
@@ -4588,6 +4088,7 @@
         }
 
         /* ============ CHANGE D3 + D6: modal 圖縮放 + 平移 + 觸控手勢 ============ */
+        const MODAL_ZOOM_SCALE = 2.5;
         let modalZoom = { on: false, panX: 0, panY: 0, dragging: false };
         function _modalImg() { return document.getElementById('modalImg'); }
 
@@ -4614,7 +4115,7 @@
         function applyModalZoom() {
             const img = _modalImg(); if (!img) return;
             if (modalZoom.on) {
-                img.style.transform = `translate(${modalZoom.panX}px, ${modalZoom.panY}px) scale(1.85)`;
+                img.style.transform = `translate(${modalZoom.panX}px, ${modalZoom.panY}px) scale(${MODAL_ZOOM_SCALE})`;
                 img.classList.add('zoomed');
             } else {
                 img.style.transform = '';
@@ -4624,10 +4125,23 @@
             syncModalZoomAffordance();
         }
         function resetModalZoom() { modalZoom.on = false; modalZoom.panX = 0; modalZoom.panY = 0; modalZoom.dragging = false; modalZoomAffordanceState = null; applyModalZoom(); }
-        function toggleModalZoom() { modalZoom.on = !modalZoom.on; modalZoom.panX = 0; modalZoom.panY = 0; applyModalZoom(); }
+        /* CHANGE ZOOM-POINT: 放大到點按的那個位置（原本固定放大中央），倍率 1.85 → 2.5，可拖到照片邊緣為止。 */
+        function toggleModalZoom(point) {
+            modalZoom.on = !modalZoom.on;
+            modalZoom.panX = 0; modalZoom.panY = 0;
+            if (modalZoom.on && point) {
+                const box = _modalImg().parentElement.getBoundingClientRect();
+                modalZoom.panX = (box.left + box.width / 2 - point.x) * (MODAL_ZOOM_SCALE - 1);
+                modalZoom.panY = (box.top + box.height / 2 - point.y) * (MODAL_ZOOM_SCALE - 1);
+                _clampModalPan();
+            }
+            applyModalZoom();
+        }
         function _clampModalPan() {
             const img = _modalImg(); if (!img) return;
-            const maxX = img.offsetWidth * 0.42, maxY = img.offsetHeight * 0.42;
+            const fit = Math.min(img.offsetWidth / (img.naturalWidth || 1), img.offsetHeight / (img.naturalHeight || 1));
+            const maxX = Math.max(0, (img.naturalWidth * fit * MODAL_ZOOM_SCALE - img.offsetWidth) / 2);
+            const maxY = Math.max(0, (img.naturalHeight * fit * MODAL_ZOOM_SCALE - img.offsetHeight) / 2);
             modalZoom.panX = Math.max(-maxX, Math.min(maxX, modalZoom.panX));
             modalZoom.panY = Math.max(-maxY, Math.min(maxY, modalZoom.panY));
         }
@@ -4638,9 +4152,16 @@
             img.dataset.zoomBound = '1';
 
             /* 縮放：滑鼠點擊 / 鍵盤 Enter,Space（放大態拖曳後的 click 不誤切換） */
-            img.addEventListener('click', () => { if (!modalZoom.dragging) toggleModalZoom(); });
+            img.addEventListener('click', (e) => { if (!modalZoom.dragging) toggleModalZoom({ x: e.clientX, y: e.clientY }); });
             img.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleModalZoom(); }
+                /* 放大後方向鍵改為移動照片，不換件 */
+                const step = { ArrowLeft: [80, 0], ArrowRight: [-80, 0], ArrowUp: [0, 80], ArrowDown: [0, -80] }[e.key];
+                if (modalZoom.on && step) {
+                    e.preventDefault(); e.stopPropagation();
+                    modalZoom.panX += step[0]; modalZoom.panY += step[1];
+                    _clampModalPan(); applyModalZoom();
+                }
             });
 
             /* 放大態滑鼠拖曳平移 */
@@ -4704,22 +4225,14 @@
         function navigateModal(direction) {
             /* FIX-09: 原本走全域 index — 篩「玉器」開 modal 按下一件會跳到隱藏分類。
                改為在 filteredIndexes() 內前後移動。 */
-            const list = filteredIndexes();
-            const pos = list.indexOf(currentModalIndex);
-            if (pos === -1) return;
-            const targetPos = pos + direction;
-            if (targetPos < 0 || targetPos >= list.length) return;
-            const target = list[targetPos];
-            /* quick clip-path exit → re-open new item */
-            const overlay = document.getElementById('artifactModal');
-            overlay.classList.add('closing');
-            setTimeout(() => {
-                overlay.classList.remove('closing');
-                openModal(target);
-                /* CHANGE D2: 切上/下件後以 aria-live 播報新品名（focus 停留在同容器不會自動重讀） */
-                const it = artifactsData[target];
-                if (it) announce((it.itemName || '典藏') + '，' + (it.era || ''));
-            }, 160);
+            /* CHANGE DETAIL-SWAP: 內容原地替換，不再整個彈窗淡出再彈入；到最後一件後接回第一件，不會走到死路。 */
+            const pos = modalNavPool.indexOf(currentModalIndex);
+            if (pos === -1 || modalNavPool.length < 2) return;
+            const target = modalNavPool[(pos + direction + modalNavPool.length) % modalNavPool.length];
+            openModal(target);
+            /* CHANGE D2: 切上/下件後以 aria-live 播報新品名（focus 停留在同容器不會自動重讀） */
+            const it = artifactsData[target];
+            announce(cardTitle(it) + '，' + (it.era || ''));
         }
 
         function openModal(index, trigger) {
@@ -4742,35 +4255,32 @@
             /* CHANGE B3: modal focus trap — record trigger element so we can restore focus on close */
             /* CHANGE FOCUS-VISIBLE: 只在從列表開啟時記錄返回點。上一件／下一件會重入本函式且不帶 trigger，
                原本會把返回點覆寫成彈窗內的按鈕，關閉後鍵盤焦點遺失。 */
+            const overlay = document.getElementById('artifactModal');
+            const wasOpen = overlay.classList.contains('active') && !overlay.classList.contains('closing');
+            overlay.classList.remove('closing');
             if (trigger) modalTriggerElement = trigger;
+            if (!wasOpen) {
+                modalOpenedIndex = index;
+                modalNavPool = filteredIndexes();
+                if (!modalNavPool.includes(index)) modalNavPool = artifactsData.map((_, i) => i);
+                history.pushState({ apModal: true }, '');
+            }
 
             /* CHANGE B2: persist index + update nav button states */
-            /* FIX-09: prev/next 啟用狀態以篩選後清單的位置計算，而非全域 index */
             currentModalIndex = index;
-            const prevBtn = document.getElementById('modalPrev');
-            const nextBtn = document.getElementById('modalNext');
-            const navList = filteredIndexes();
-            const navPos = navList.indexOf(index);
-            if (prevBtn) prevBtn.disabled = navPos <= 0;
-            if (nextBtn) nextBtn.disabled = navPos === -1 || navPos >= (navList.length - 1);
+            document.getElementById('modalPrev').hidden = modalNavPool.length < 2;
+            document.getElementById('modalNext').hidden = modalNavPool.length < 2;
 
             currentModalImages = normalizedArtifactImages(item);
             currentModalImageIndex = Math.max(0, currentModalImages.findIndex(image => image.isPrimary));
-            document.getElementById('modalTitle').textContent = item.itemName || '';
+            document.getElementById('modalTitle').textContent = cardTitle(item);
             const categoryLabel = item.category || '藏品';
             const eraLabel = item.era || '年代待考';
-            /* CHANGE R5-ERA: modal 版年代標同樣套用長度降級（className 每次重設，避免導覽時殘留上一件的等級） */
-            const modalEraEl = document.getElementById('modalEra');
-            modalEraEl.className = 'modal-era' + eraFitClass(categoryLabel + eraLabel);
-            modalEraEl.textContent = `${categoryLabel} · ${eraLabel}`;
+            document.getElementById('modalEra').textContent = `${categoryLabel} · ${eraLabel}`;
 
             const materials = extractMaterialsAll(item);
-            currentModalCategoryLabel = categoryLabel;
-            document.getElementById('modalFactEra').textContent = eraLabel;
-            document.getElementById('modalFactCategory').textContent = categoryLabel;
-            document.getElementById('modalFactMaterial').textContent = materials.length
-                ? materials.join('、')
-                : '未載明';
+            document.getElementById('modalFactMaterial').textContent = materials.join('、');
+            document.getElementById('modalFacts').hidden = !materials.length;
 
             document.getElementById('modalStory').textContent = item.story || '暫無故事描述。';
 
@@ -4805,26 +4315,29 @@
 
             const modalRightEl = document.querySelector('#artifactModal .modal-right');
             if (modalRightEl) modalRightEl.scrollTop = 0;
+            overlay.querySelector('.modal-content').scrollTop = 0;  /* 手機是整頁捲動 */
 
+            /* 鎖住背景捲動；補回捲軸寬度，背景才不會左右跳動 */
+            if (!wasOpen) document.body.style.paddingRight = `${window.innerWidth - document.documentElement.clientWidth}px`;
             document.body.style.overflow = 'hidden';
 
             /* CHANGE B3 + D3 + D6: 每次開 modal 重置縮放/平移狀態（互動監聽器於 initModalInteractions 綁定一次） */
             /* CHANGE P2-ZOOM: 品名帶入報讀器標籤基底；aria-pressed / aria-label / 可見提示由 resetModalZoom() → syncModalZoomAffordance() 一次寫入 */
             modalZoomLabelBase = item.itemName || '典藏';
             resetModalZoom();
-            renderModalImage();
+            renderModalImage(true);
 
-            document.getElementById('artifactModal').classList.add('active');
+            overlay.classList.add('active');
 
             /* CHANGE B3: modal focus trap — WCAG 2.1 SC 2.1.2
                收集 modal 內所有可聚焦元素，覆寫 Tab/Shift+Tab 讓焦點循環在 modal 內。
                焦點先移至第一個可聚焦元素（modal-close 或 nav button）。 */
-            const overlay = document.getElementById('artifactModal');
             const focusableSelector = 'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
             /* CHANGE QW3: 焦點落在 .modal-content（tabindex=-1），報讀器先唸品名而非「關閉」；
                transitionend 補一次 + rAF 作 reduced-motion fallback，取代原多重 setTimeout hack。 */
             const modalContentEl = overlay.querySelector('.modal-content');
-            if (modalContentEl) {
+            /* 換件時焦點留在原按鈕上，可以連續按「下一件」；只有焦點已遺失才拉回彈窗。 */
+            if (modalContentEl && (!wasOpen || !overlay.contains(document.activeElement))) {
                 /* CHANGE FOCUS-VISIBLE: 離場的 transitionend 也會觸發，關閉中不得把焦點搶回彈窗。 */
                 const focusModal = () => {
                     if (!overlay.classList.contains('active') || overlay.classList.contains('closing')) return;
@@ -4840,11 +4353,11 @@
             }
             modalFocusTrapHandler = (e) => {
                 if (e.key !== 'Tab') return;
-                const list = overlay.querySelectorAll(focusableSelector);
+                const list = Array.from(overlay.querySelectorAll(focusableSelector)).filter(el => el.getClientRects().length);
                 if (list.length === 0) return;
                 const first = list[0];
                 const last = list[list.length - 1];
-                if (e.shiftKey && document.activeElement === first) {
+                if (e.shiftKey && (document.activeElement === first || document.activeElement === modalContentEl)) {
                     e.preventDefault();
                     last.focus();
                 } else if (!e.shiftKey && document.activeElement === last) {
@@ -4855,14 +4368,42 @@
             document.addEventListener('keydown', modalFocusTrapHandler);
         }
 
-        function closeModal() {
+        /* 洽詢區在詳情之外：先關閉，再捲過去 */
+        function enquireFromModal() {
+            closeModal();
+            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            setTimeout(() => document.getElementById('contact').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }), 280);
+        }
+
+        /* 瀏覽器退回歷史紀錄時可能清掉焦點、改變捲動位置；退完後恢復成關閉當下的狀態 */
+        function settleModalReturn() {
+            const back = modalReturn;
+            if (back) setTimeout(() => {
+                if (document.body.style.overflow === 'hidden' && !document.querySelector('.modal-overlay.closing')) return;
+                window.scrollTo({ top: back.y, behavior: 'instant' });
+                if (document.activeElement === document.body && back.el) back.el.focus({ preventScroll: true });
+            }, 0);
+        }
+
+        function closeModal(fromHistory) {
             const overlay = document.getElementById('artifactModal');
+            if (!overlay.classList.contains('active') || overlay.classList.contains('closing')) return;
+            /* CHANGE DETAIL-BACK: 由按鈕或 Esc 關閉時，把開啟時加入的歷史紀錄一併退掉 */
+            if (!fromHistory && history.state && history.state.apModal) { modalBackPending = true; history.back(); }
             overlay.classList.add('closing');
             /* CHANGE B3 + P2-LIFE: remove focus trap + restore focus to triggering card */
             detachModalFocusTrap();
-            if (modalTriggerElement && typeof modalTriggerElement.focus === 'function') {
-                modalTriggerElement.focus();
+            /* 翻過幾件之後，回到最後看的那一件，而不是最初點開的位置 */
+            const lastCard = currentModalIndex !== modalOpenedIndex
+                && document.querySelector(`#gallery .card[data-idx="${currentModalIndex}"]`);
+            if (lastCard && lastCard.style.display !== 'none') {
+                lastCard.scrollIntoView({ block: 'center', behavior: 'instant' });
+                modalTriggerElement = lastCard.querySelector('.item-name-btn');
             }
+            if (modalTriggerElement && typeof modalTriggerElement.focus === 'function') {
+                modalTriggerElement.focus({ preventScroll: true });
+            }
+            modalReturn = { el: modalTriggerElement, y: window.scrollY };
             modalTriggerElement = null;
             /* CHANGE P2-LIFE: 保留逾時 id 供 openModal 取消；重複呼叫 closeModal 也不會疊加逾時 */
             clearTimeout(modalCloseTimer);
@@ -4870,12 +4411,13 @@
                 modalCloseTimer = null;
                 overlay.classList.remove('active', 'closing');
                 document.body.style.overflow = '';
+                document.body.style.paddingRight = '';
                 /* CHANGE P2-BOX: modal 已隱藏後才完整重置縮放。
                    原本在離場前只做 classList.remove('zoomed')，但 applyModalZoom() 寫入的 inline
                    transform 優先級更高 → 實際未還原，放大態會維持 scale(1.85) 淡出。
                    移到隱藏之後執行：狀態真正清乾淨，且不在離場動畫中增加多餘動作。 */
                 resetModalZoom();
-            }, 260);
+            }, 190);
         }
 
         /* R9 RESILIENCE: GAS occasionally returns a transient HTML/404 body.
@@ -4885,8 +4427,16 @@
             let lastError = null;
             for (let attempt = 0; attempt < 2; attempt++) {
                 try {
-                    const response = await fetch(API_URL, { cache: 'no-store' });
-                    const body = await response.text();
+                    /* CHANGE LOAD-STATES: 單次最多等 20 秒，避免連線卡住時永遠停在載入畫面 */
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 20000);
+                    let response, body;
+                    try {
+                        response = await fetch(API_URL, { cache: 'no-store', signal: controller.signal });
+                        body = await response.text();
+                    } finally {
+                        clearTimeout(timer);
+                    }
                     if (!response.ok) throw new Error(`HTTP ${response.status}`);
                     const payload = JSON.parse(body);
                     if (!payload || typeof payload !== 'object') {
@@ -4911,26 +4461,19 @@
             const gallery = document.getElementById('gallery');
             try {
                 // Show skeleton cards during load
+                document.getElementById('featured').hidden = false;
                 renderFeaturedLoading();
-                gallery.innerHTML = [0,1,2,3].map(() => `
-                    <div class="skeleton-card skeleton-card--catalogue">
-                        <div class="skeleton-img"></div>
-                        <div class="skeleton-info">
-                            <div class="skeleton-line"></div><div class="skeleton-line"></div>
-                            <div class="skeleton-line"></div><div class="skeleton-line"></div>
-                            <div class="skeleton-line"></div><div class="skeleton-line"></div>
-                        </div>
-                    </div>
-                `).join('');
+                announce('載入典藏中');
+                gallery.innerHTML = '<div aria-hidden="true"><div class="skeleton-plate"></div><div class="skeleton-text"></div><div class="skeleton-text"></div></div>'.repeat(4);
 
                 const json = await fetchArtifactsPayload();
                 if (json.success && json.data.length > 0) {
                     gallery.innerHTML = '';
                     json.data.forEach(item => { item.category = canonicalCategory(item.category); });
-                    artifactsData = json.data;
+                    artifactsData = orderCatalogue(json.data);
                     renderFeatured();
 
-                    json.data.forEach((item, index) => {
+                    artifactsData.forEach((item, index) => {
                         let driveImageId = '';
                         if (item.imageUrl) {
                             const idMatch = item.imageUrl.match(/id=([a-zA-Z0-9_-]+)/) || item.imageUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
@@ -4947,7 +4490,6 @@
 
                         const isOdd = index % 2 !== 0;
                         const layoutClass = isOdd ? 'odd' : 'even';
-                        const inClass = isOdd ? 'from-left' : 'from-right';
                         const displayRole = 'catalogue';  // 主件由 applyCatalogueHierarchy() 視精選區狀態指派
                         const displayRoleClass = `card--${displayRole}`;
 
@@ -4964,7 +4506,7 @@
                            真正可聚焦的動作元素改為掛在品名標題（R5 起為 h3）上的 <button>（見 innerHTML），
                            報讀器 H 鍵因此可列出每件品名；整張卡片仍可點（保留大命中區）。 */
                         const card = document.createElement('article');
-                        card.className = `card card--${variant} ${displayRoleClass} ${layoutClass} ${inClass}`;
+                        card.className = `card card--${variant} ${displayRoleClass} ${layoutClass} is-visible`;
                         card.style.cursor = 'pointer';
                         card.dataset.category = item.category || '';
                         /* CHANGE R6-STORY: 卡片對回 artifactsData 的索引 —— fitStories() 需要取回未截斷的原文 */
@@ -4972,14 +4514,6 @@
                         card.dataset.displayRole = displayRole;
                         /* 整卡點擊 = 開 modal；品名按鈕會 stopPropagation 避免重複觸發 */
                         card.addEventListener('click', () => openModal(index, card.querySelector('.item-name-btn')));
-
-                        /* CHANGE R6-LAYER: 前 6 張直接標 is-visible、不經 revealObserver，
-                           因此入場的 compositor 提示要在這裡自己掛、自己拆（900ms 對齊 reveal transition 0.8s + 緩衝）。
-                           這正是原本永遠不會被清理的那 6 張。 */
-                        if (index < 6) {
-                            card.classList.add('is-visible', 'is-animating');
-                            setTimeout(() => card.classList.remove('is-animating'), 900);
-                        }
 
                         const materials = extractMaterialsAll(item);
                         const badgesHtml = renderBadges(materials);
@@ -5020,11 +4554,6 @@
                         const nameBtn = card.querySelector('.item-name-btn');
                         if (nameBtn) nameBtn.addEventListener('click', (e) => { e.stopPropagation(); openModal(index, nameBtn); });
 
-                        if (index >= 6) {
-                            const staggerIndex = (index - 6) % 5;  // reset every 5 cards so total stagger ≤ 400ms
-                            card.style.transitionDelay = `${staggerIndex * 80}ms`;
-                            revealObserver.observe(card);
-                        }
                         /* CHANGE E1: 對所有 lazy 圖片啟動 IntersectionObserver */
                         const img = card.querySelector('.antique-img[data-lazy]');
                         if (img) lazyImageObserver.observe(img);
@@ -5054,7 +4583,8 @@
                 /* CHANGE QW5: 錯誤態品牌化 — 不外洩 GAS URL / 例外字串（僅 console 保留除錯） */
                 console.error(e);
                 document.getElementById('featured').hidden = true;
-                gallery.innerHTML = '<div class="empty-state"><span class="empty-glyph" aria-hidden="true">軒</span><p>典藏連線暫時中斷</p><p class="empty-sub">請稍後再試，或透過頁尾洽詢掌櫃</p></div>';
+                gallery.innerHTML = '<div class="empty-state"><span class="empty-glyph" aria-hidden="true">軒</span><p>典藏連線暫時中斷</p><p class="empty-sub">請稍後再試，或透過頁尾洽詢掌櫃</p><button type="button" class="retry-btn">重新載入</button></div>';
+                gallery.querySelector('.retry-btn').addEventListener('click', fetchArtifacts, { once: true });
                 announce('典藏連線暫時中斷，請稍後再試');
             }
         }
