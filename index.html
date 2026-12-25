@@ -1124,54 +1124,19 @@
             50%      { opacity: 1;   transform: translateY(-3px); }
         }
 
-        /* Scroll progress */
-        #scroll-progress-wrap {
-            position: fixed;
-            /* CHANGE D6: 右側安全區內縮（橫向瀏海裝置） */
-            right: calc(16px + env(safe-area-inset-right)); top: 20px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            z-index: 200;
-            pointer-events: none;
-        }
-        /* Static seal anchors the reading-progress indicator; the adjacent bar
-           communicates progress, so rotation would add decoration without state. */
-        #scroll-seal {
-            width: 24px;
-            height: 24px;
-            margin-bottom: 6px;
-            color: var(--seal-red);
-        }
-        #scroll-progress-track {
-            width: 2px; height: 50dvh;
-            background: rgba(196, 154, 69, 0.25);
-            border: 1px solid rgba(196, 154, 69, 0.12);
-            border-radius: 1px;
-            overflow: hidden;
-        }
-        #scroll-progress-bar {
-            /* CHANGE ROUND5: use scaleY instead of height — compositor-only, avoids layout thrash */
-            width: 100%; height: 100%;
-            background: linear-gradient(to bottom, var(--gold), var(--seal-red));
-            border-radius: 1px;
-            transform: scaleY(0);
-            transform-origin: top;
-            transition: transform 0.1s linear;
-        }
-
-        /* GPT-R1-02: 60 屏長頁需要不干擾進度尺的回頂途徑；進場 0.4s、離場 0.2s 符合 Emil rule。 */
+        /* GPT-R1-02: 60 屏長頁需要回頂途徑；進場 0.4s、離場 0.2s 符合 Emil rule。 */
         #backToTop {
             position: fixed;
-            /* CHANGE D6: 安全區 — 底部/右側內縮，避開系統手勢條與圓角，並與右上進度尺分屬上下不碰撞 */
+            /* CHANGE D6: 安全區 — 底部/右側內縮，避開系統手勢條與圓角 */
             right: calc(16px + env(safe-area-inset-right));
             bottom: calc(24px + env(safe-area-inset-bottom));
             width: 48px;
             height: 48px;
-            border: 1px solid var(--gold-500);
+            /* CHANGE ONE-SEAL: 印章只留給頁首品牌。回頂鈕改為素面箭頭；捲動進度尺與洽詢區的印章移除。 */
+            border: 1px solid var(--ink);
             border-radius: 2px;
-            background: var(--seal-red);
-            color: var(--paper);
+            background: var(--paper);
+            color: var(--ink);
             z-index: 210;
             cursor: pointer;
             display: grid;
@@ -1190,11 +1155,7 @@
         #backToTop:hover {
             transform: translateY(-2px);
         }
-        #backToTop .back-top-glyph {
-            font-family: var(--font-display);
-            font-size: 1.15rem;
-            line-height: 1;
-        }
+        #backToTop svg { display: block; }
 
         /* =========================================================
            Modal
@@ -1972,8 +1933,10 @@
             font-size: 0.78rem;
             letter-spacing: 0.08em;
         }
-        .card--catalogue .item-era .item-category { color: var(--fg-1); }
-        .card--catalogue .item-era .item-era-value { color: var(--gold-900); }
+        /* CHANGE META-INK: 分類與年代同為墨色，和精選區一致；金色只留給細線。 */
+        .card--catalogue .item-era,
+        .card--catalogue .item-era .item-category,
+        .card--catalogue .item-era .item-era-value { color: var(--fg-2); }
         .card--catalogue .material-badges {
             gap: 6px;
             padding-top: 10px;
@@ -2313,14 +2276,8 @@
             .card--catalogue .material-badges { padding-top: 8px; padding-right: 40px; min-height: 28px; align-items: center; }
         }
 
-        /* CHANGE CHROME-CLEAR: 手機與平板把進度尺收進 16px 側邊留白，移除印章；
-           原本印章壓在漢堡選單上、尺身穿過卡片。回頂鈕不再蓋住頁尾文字。 */
+        /* CHANGE CHROME-CLEAR: 頁尾留出回頂鈕的寬度，按鈕不蓋住文字。 */
         @media (max-width: 768px) {
-            #scroll-seal { display: none; }
-            #scroll-progress-wrap {
-                top: 84px;
-                right: calc(6px + env(safe-area-inset-right));
-            }
             .site-footer { padding-right: 76px; padding-left: 76px; }
         }
 
@@ -2421,7 +2378,8 @@
         /* CHANGE PHOTO-TRUE: 中性襯底。原本的卡其底會把玉與瓷染黃，也和黃布背景混在一起。 */
         :root { --mat: #e6e4df; }
         .img-box { background: var(--mat); }
-        .card--catalogue .img-box { box-sizing: border-box; padding: 6%; }
+        /* CHANGE CARD-MAT: 目錄照片貼齊襯底邊緣，直幅與橫幅都放大約 13%，不再是框中框。照片仍完整不裁切。 */
+        .card--catalogue .img-box { padding: 0; }
 
         /* CHANGE CARD-QUIET: 拿掉卡片外框、分類印章與圓箭頭。分類已寫在文字列，整張卡本來就能點；
            每張卡只留照片、年代分類、品名、材質四個層次。 */
@@ -2504,7 +2462,7 @@
             align-items: center;
             justify-content: center;
             box-sizing: border-box;
-            padding: 24px;
+            padding: 16px 24px;
             background: rgba(28, 27, 24, 0.72);
             opacity: 0;
             visibility: hidden;
@@ -2521,7 +2479,7 @@
             width: 100%;
             max-width: 1360px;
             height: 100%;
-            max-height: 900px;
+            max-height: 1080px;
             overflow: hidden;
             background: var(--paper);
             transform: translateY(10px);
@@ -2553,10 +2511,12 @@
         .modal-left {
             box-sizing: border-box;
             display: flex;
-            flex: 0 0 60%;
+            /* CHANGE DETAIL-WIDE: 照片區 60% → 68%，上緣與視窗留白收窄。說明多半只有一兩句，右欄原本半空；
+               右欄至少留 400px（窄螢幕 330px），上一件／洽詢／下一件才放得下。 */
+            flex: 0 0 min(68%, calc(100% - 400px));
             flex-direction: column;
             min-width: 0;
-            padding: 32px 32px 0;
+            padding: 20px 24px 0;
             background: var(--mat);
         }
         .modal-image-plate {
@@ -2573,9 +2533,19 @@
             object-fit: contain;
             cursor: zoom-in;
             transition: transform 0.24s var(--ease-out);
+            touch-action: pan-x pan-y;   /* 單指照常捲頁，雙指交給照片縮放 */
         }
-        .modal-img.is-loading { opacity: 0; }
-        .modal-img.zoomed { cursor: grab; }
+        .modal-img.is-loading,
+        .modal-img.is-arriving { opacity: 0; }
+        .modal-img.zoomed { cursor: grab; touch-action: none; }
+        /* CHANGE PHOTO-FLIGHT: 從卡片展開到詳情的照片；不接收點擊，動畫期間仍可操作詳情。 */
+        .photo-flight {
+            position: fixed;
+            z-index: 301;
+            max-width: none;
+            transform-origin: 0 0;
+            pointer-events: none;
+        }
         /* CHANGE D6: 拖曳中停用 transition，平移才跟手 */
         .modal-img.panning { transition: none; cursor: grabbing; }
 
@@ -2760,7 +2730,7 @@
 
         @media (max-width: 1100px) and (min-width: 769px) {
             .modal-overlay { padding: 12px; }
-            .modal-left { flex-basis: 56%; padding: 20px 20px 0; }
+            .modal-left { flex-basis: min(62%, calc(100% - 330px)); padding: 20px 20px 0; }
             .modal-right { padding: 32px 28px 0; }
             .modal-action-bar { gap: 8px; margin-right: -28px; margin-left: -28px; padding: 12px 28px; }
             .modal-action { padding: 0 18px; }
@@ -2840,10 +2810,8 @@
            769–1200px 由兩欄改三欄，照片大小與 1440px 相同。 */
         @media (min-width: 769px) and (max-width: 1200px) {
             .gallery-container { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-            #scroll-seal { display: none; }  /* 1024px 時會貼到「洽詢」連結 */
         }
         @media (max-width: 768px) {
-            #scroll-progress-wrap { display: none; }
             .cat-btn { min-width: 0; }
             .gallery-main { scroll-margin-top: 56px; }
         }
@@ -2855,7 +2823,7 @@
             .card--catalogue .img-box,
             .card--catalogue.card--portrait .img-box,
             .card--catalogue.card--landscape .img-box,
-            .card--catalogue.card--feature .img-box { aspect-ratio: 3 / 4; padding: 0; }
+            .card--catalogue.card--feature .img-box { aspect-ratio: 3 / 4; }
             .card--catalogue .info-box,
             .card--catalogue.card--portrait .info-box,
             .card--catalogue.card--landscape .info-box,
@@ -3053,17 +3021,6 @@
     <section id="contact" class="contact-section" aria-labelledby="contact-title">
         <div class="contact-inner">
             <div class="contact-brand">
-                <div class="contact-seal" aria-hidden="true">
-                    <svg viewBox="0 0 50 50" width="56" height="56">
-                        <rect x="5" y="5" width="40" height="40" rx="4"
-                              fill="var(--paper)" stroke="var(--seal-red)" stroke-width="2.5"/>
-                        <!-- CHANGE C8: use class not presentation attr for font-family -->
-                        <text class="svg-display-text" x="50%" y="35%" dominant-baseline="middle" text-anchor="middle"
-                              font-size="13" fill="var(--seal-red)">吉</text>
-                        <text class="svg-display-text" x="50%" y="68%" dominant-baseline="middle" text-anchor="middle"
-                              font-size="13" fill="var(--seal-red)">寶</text>
-                    </svg>
-                </div>
                 <h2 id="contact-title" class="contact-title">洽詢典藏</h2>
                 <p class="contact-subtitle">傳承・鑑光・典藏</p>
             </div>
@@ -3096,23 +3053,11 @@
         © 2026 吉寶軒 Jibao Xuan &nbsp;·&nbsp; 典藏器物圖片及資料受著作權保護
     </footer>
 
-    <!-- Scroll progress -->
-    <div id="scroll-progress-wrap">
-        <!-- CHANGE C5-d: 加入 aria-hidden="true" — 純裝飾性 SVG -->
-        <svg id="scroll-seal" viewBox="0 0 20 20" aria-hidden="true"><!-- CHANGE C6: currentColor inherits from #scroll-seal { color: var(--seal-red) } -->
-            <rect x="2" y="2" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" />
-            <!-- CHANGE A4: font-weight 600 → 400，符合品牌「400 only」原則 -->
-            <!-- CHANGE A3 (Round 22): drop font-family presentation attr, use .svg-display-text class (CSS vars resolve in class, not attrs) -->
-            <text class="svg-display-text" x="10" y="14" text-anchor="middle" font-size="9" fill="currentColor" font-weight="400">軒</text>
-        </svg>
-        <div id="scroll-progress-track">
-            <div id="scroll-progress-bar"></div>
-        </div>
-    </div>
-
-    <!-- GPT-R1-02: 印章式回頂按鈕，讓深頁瀏覽者不必捲回 60 屏頂端。 -->
+    <!-- GPT-R1-02: 回頂按鈕，讓深頁瀏覽者不必捲回 60 屏頂端。 -->
     <button id="backToTop" type="button" aria-label="回到頁首" aria-hidden="true" tabindex="-1">
-        <span class="back-top-glyph" aria-hidden="true">上</span>
+        <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+            <path d="M10 16.5V4M4.5 9.5 10 4l5.5 5.5"></path>
+        </svg>
     </button>
 
     <!-- Modal -->
@@ -3401,7 +3346,7 @@
         const DRIVE_THUMBNAIL_WIDTHS = [480, 720, 1000, 1400, 2000];
         const CARD_IMAGE_SIZES = {
             lead: '(max-width: 768px) calc(100vw - 32px), (max-width: 1200px) calc(54vw - 43px), 708px',
-            catalogue: '(max-width: 599px) calc((100vw - 44px) / 2), (max-width: 768px) calc((100vw - 52px) / 2), (max-width: 1200px) 30vw, 290px'
+            catalogue: '(max-width: 599px) calc((100vw - 44px) / 2), (max-width: 768px) calc((100vw - 52px) / 2), (max-width: 1200px) 30vw, 300px'
         };
         function driveThumbnailUrl(fileId, width) {
             return `https://drive.google.com/thumbnail?id=${fileId}&sz=w${width}`;
@@ -3439,12 +3384,79 @@
                     <div class="featured-plate">${i === 0 ? '<p class="plate-status">載入典藏中</p>' : ''}</div><p class="featured-meta">·</p><p class="featured-name">·</p>
                 </div>`).join('');
         }
+        /* CHANGE CATALOGUE-ORDER: 封面底布搶眼（亮黃、紫、紅）的照片，依 2026-12-24 逐張目視列出，目錄中排在後半。
+           記的是照片的 Drive id，不是藏品：重拍並換上新封面後就不在名單內，該件會自動回到前面，不必改這裡。 */
+        const LOUD_BACKDROP_PHOTOS = new Set([
+            '12DiAo4W9QG05LSs6_U1MJ1icflYPPWZk', // 清 江南省造光緒元寶庫平七錢二分銀幣
+            '1_G4jpLHWnXCigomr79BtGTq3rpBgz68y', // 清中期 墨玉麒麟式瑞獸
+            '1YHDWQi0XBzqDztXo9EUYhUyZ5qZA4XOR', // 清 墨玉麒麟式瑞獸
+            '1evpR9ksZgoDGTn8d0isGBfcNBtm6oVlM', // 史前紅山文化 玉豬龍佩
+            '1G-fiLIkEmiloR6bOc8fAqkqMNx0y1xDL', // 民國 帆船壹圓銀幣
+            '1dgBS1xwmwujVM3jwkTVojMgaJ0BAw4Pr', // 清 玉雕辟邪擺件
+            '1sjalKYI120ThCYVScwhZIfynKyWktPEK', // 明 玉雕受沁辟邪瑞獸
+            '1eqyaEZeeyux9gii9QcCEaJR6PdR0D65w', // 史前紅山文化 玉豬龍
+            '1Iftg37Fg26Y8u69ME8CYwq30S4ZYVMjy', // 清 銅雲紋折沿爐
+            '13l8r4QEtyAeJdBt6T8QYC-2_z3wV0zxm', // 清 銅雲紋三足爐
+            '1r5tz9RvAgIRVga8_p92c5YM--B8fepqJ', // 清中期 青玉雕羅漢坐像
+            '1k7YJeJvSL8gF00Kw-qeLiC6WRiBwVepc', // 民國 台灣省壹圓銀幣
+            '1AXHGLrOF-MLdWSG_lYm9Hac_M5Ks2pUi', // 明 銅灑金雙耳三足爐
+            '1b3tbizyYzOjMXI3CYOPPzgjy-SQglBXu', // 史前良渚文化 多節玉琮
+            '1Uh4IKXoGyGNwKy4FvLu5mNI-TxN6u4p1', // 清 仿汝釉天鵝形水注
+            '1aMAgr10uQ14SISXEeiHd9Nec1wse25pV', // 宋代 青白瓷刻花盤
+            '1GhSH_h3uSHBHNqwxIjWBwVOM9t_FHxxA', // 清 仿哥釉開片水洗
+            '1E_jH9PKMXSOvbQqxK6I24SWudHDyl__q', // 宋元時期 磁州窯白地黑花折枝花卉紋盤
+            '1aKpGLkxtH7fRotmXZiCnZtBwfAC5uJuu', // 清中期 銅雙耳簋式爐
+            '1RA2CPbeRRKEGpDCQdhMe12PRzPdZleWv', // 清 銅乳足紋雙耳爐
+            '15V1KU3JdgK_i6WSeH63NIciwxrUgQ-ye', // 清 銅雙耳圈足爐
+            '1BZVrkWdxpzOlOBXUXIfQEffx84JoRGyD', // 清 銅幾何紋獸首耳爐
+            '1d4zFEn-g5xyuqUWr5ZgHWK7043sSgb8S', // 清 銅象首耳幾何紋爐
+            '1Gv48CbFZjnMfNI2RcOXImxomiPYQdgX9', // 清 銅象首耳雷紋三足爐
+            '1yqTBk8dKIU7tEBWkCObN6moL9fgmOk6Z', // 清 銅雙耳弦紋爐
+            '1kAW0J8ZF1uF66unVIO1iDtjFePmc47P_', // 清中期 玉雕帶皮辟邪擺件
+            '1oUqQFu_fU9UYVowTIoc3H187KPHFXYcs', // 明 銅橋耳三足爐
+            '1HCpEXEYrl---yFHZi_mzH1TeLG-wyinv', // 清 銅「宣德」款繩耳方爐
+            '1LhuAV9luav08zYKSXzdUFQh4k7cfYBhH', // 清中期 銅橋耳三足爐
+            '19Z0dX3fDZeQtZOJfURfqLHC78BMW8JcH', // 民國三年 袁世凱像壹圓銀幣
+            '1bTOAIl9qNoFX9gxIa70fTyEzI2qHdt4x', // 清中期 浮雕麒麟紋長方几
+            '1Ya4wRuje932N9x63U2peWoULSvV8pXoZ', // 清中期 白玉鏤雕雙龍紋佩
+            '1kZdht27ay5Oqiu2p29PO_fhpwqjXl4ly', // 唐宋 白玉鏤雕龍紋佩
+            '10P3yQJ1thyUkWLjEUYnEtnwgM-hy5amE', // 宋元 白玉龍紋佩一對
+            '1g8kNcDumjLHs0-EaxzcHX7GJ43E3d1Zu', // 清 銅嵌八卦紋八方朝天耳爐
+            '1irMR3bnomCAq8UmBehSbSSp0eJu4fTx9', // 清 銅阿拉伯文雙耳三足爐
+            '1OHLvhFRCNIumR5X0UsrQhfK3elzbeWwe', // 清 銅提梁鏤空蓋手爐
+        ]);
+        /* 品名主體（去掉年代前綴）有連續三個字相同，視為相似，例如兩件「墨玉麒麟式瑞獸」、兩件「玉豬龍」 */
+        function similarNames(a, b) {
+            const [x, y] = [a, b].map(item => String(item.itemName || '').trim().split(/\s+/).pop());
+            for (let i = 0; i + 3 <= x.length; i++) if (y.includes(x.slice(i, i + 3))) return true;
+            return false;
+        }
+        /* 每次從剩餘最多、且和上一件不同的分類取一件；同分類中避開最近四件的相似品，篩選單一分類時也不會連在一起 */
+        function spreadSimilar(items, placed) {
+            const rest = items.slice();
+            while (rest.length) {
+                const last = placed.length ? placed[placed.length - 1].category : null;
+                const counts = new Map();
+                rest.forEach(item => counts.set(item.category, (counts.get(item.category) || 0) + 1));
+                const cats = [...counts.keys()].sort((a, b) =>
+                    (a === last) - (b === last) || counts.get(b) - counts.get(a));
+                const recent = placed.filter(item => item.category === cats[0]).slice(-4);
+                const pool = rest.filter(item => item.category === cats[0]);
+                const next = pool.find(item => !recent.some(r => similarNames(item, r))) || pool[0];
+                placed.push(next);
+                rest.splice(rest.indexOf(next), 1);
+            }
+            return placed;
+        }
         /* CHANGE FEATURED-LAST: 精選五件在目錄中排到最後，不再緊接著精選區重複出現；件數不變。
-           直接排序資料，上一件／下一件的順序因此與畫面一致。名單不齊（精選區收起）時維持原順序。 */
+           直接排序資料，上一件／下一件的順序因此與畫面一致。名單不齊（精選區收起）時五件照一般規則排列。 */
         function orderCatalogue(items) {
-            const featured = FEATURED_UUIDS.map(uuid => items.find(item => item.uuid === uuid)).filter(Boolean);
-            if (featured.length < FEATURED_UUIDS.length) return items;
-            return items.filter(item => !featured.includes(item)).concat(featured);
+            let featured = FEATURED_UUIDS.map(uuid => items.find(item => item.uuid === uuid)).filter(Boolean);
+            if (featured.length < FEATURED_UUIDS.length) featured = [];
+            const others = items.filter(item => !featured.includes(item));
+            const isLoud = item => LOUD_BACKDROP_PHOTOS.has(driveIdOf(item.imageUrl));
+            const placed = spreadSimilar(others.filter(item => !isLoud(item)), []);
+            return spreadSimilar(others.filter(isLoud), placed).concat(featured);
         }
         function renderFeatured() {
             const section = document.getElementById('featured');
@@ -3610,7 +3622,6 @@
 
             const header = document.getElementById('main-header');
             const sentinel = document.getElementById('header-sentinel');
-            const progressBar = document.getElementById('scroll-progress-bar');
             /* GPT-R1-02: 回頂按鈕狀態只由 scrollY 控制，不參與 layout。 */
             const backToTopBtn = document.getElementById('backToTop');
             const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -3660,12 +3671,6 @@
                         }
                         const scrollHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
                         const maxScroll = Math.round(scrollHeight - window.innerHeight);
-                        if (maxScroll > 0) {
-                            let progress = Math.floor((window.scrollY / maxScroll) * 100);
-                            progress = Math.min(Math.max(progress, 0), 100);
-                            /* CHANGE ROUND5: scaleY instead of height — compositor-only */
-                            progressBar.style.transform = `scaleY(${progress / 100})`;
-                        }
                         if (window.scrollY > 0 && window.scrollY >= maxScroll - 50) {
                             header.classList.add('header-compact');
                         }
@@ -4040,7 +4045,62 @@
             img.src = thumb ? thumb.currentSrc : full.replace('sz=w2000', 'sz=w1000');
         }
 
+        /* CHANGE PHOTO-FLIGHT: 點卡片時，照片從原位展開到詳情，讓人看得出開的是哪一件。
+           直接複製畫面上那張照片（重新載入同一網址實測要再等 0.3 秒以上），只動 transform；減少動態、照片未載入或換件時不播放。 */
+        let photoFlight = null;
+        function photoRect(img) {
+            const box = img.getBoundingClientRect();
+            const fit = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
+            const width = img.naturalWidth * fit, height = img.naturalHeight * fit;
+            return { left: box.left + (box.width - width) / 2, top: box.top + (box.height - height) / 2, width, height };
+        }
+        function endPhotoFlight() {
+            if (!photoFlight) return;
+            const { clone, source } = photoFlight;
+            photoFlight = null;
+            clone.remove();
+            source.style.visibility = '';
+            _modalImg().classList.remove('is-arriving');
+        }
+        async function startPhotoFlight(trigger) {
+            endPhotoFlight();
+            const card = trigger && trigger.closest('.featured-item, .card');
+            const source = card && card.querySelector('.featured-plate img, .antique-img');
+            if (!source || !source.complete || !source.naturalWidth || !/^https/.test(source.currentSrc)) return;
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const from = photoRect(source);
+            const clone = document.createElement('canvas');
+            const flight = photoFlight = { clone, source };
+            clone.className = 'photo-flight';
+            clone.setAttribute('aria-hidden', 'true');
+            const target = _modalImg();
+            target.classList.add('is-arriving');
+            try {
+                /* 詳情本身正在上移 10px，量測時扣掉，照片才會落在最後的位置 */
+                const plate = target.parentElement.getBoundingClientRect();
+                const shift = new DOMMatrix(getComputedStyle(document.querySelector('.modal-content')).transform).m42;
+                const fit = Math.min(plate.width / source.naturalWidth, plate.height / source.naturalHeight);
+                const width = source.naturalWidth * fit, height = source.naturalHeight * fit;
+                const left = plate.left + (plate.width - width) / 2, top = plate.top - shift + (plate.height - height) / 2;
+                Object.assign(clone.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+                /* 依螢幕實際像素繪製，高解析手機上才不會先糊再清楚 */
+                const density = Math.min(window.devicePixelRatio || 1, 3);
+                clone.width = Math.round(width * density);
+                clone.height = Math.round(height * density);
+                clone.getContext('2d').drawImage(source, 0, 0, clone.width, clone.height);
+                document.body.appendChild(clone);
+                source.style.visibility = 'hidden';
+                await clone.animate([
+                    { transform: `translate(${from.left - left}px, ${from.top - top}px) scale(${from.width / width})` },
+                    { transform: 'none' }
+                ], { duration: 320, easing: 'cubic-bezier(0.25, 1, 0.5, 1)' }).finished;
+                if (photoFlight === flight && target.classList.contains('is-loading')) await target.decode();
+            } catch (_) { /* 照片無法繪製或動畫被取消：直接顯示詳情照片 */ }
+            if (photoFlight === flight) endPhotoFlight();
+        }
+
         function renderModalImage(opening = false) {
+            endPhotoFlight();
             const entry = currentModalImages[currentModalImageIndex];
             const img = _modalImg();
             if (!entry) { modalImageToken++; img.onload = null; img.classList.remove('is-loading'); img.src = IMG_PLACEHOLDER_LG; return; }
@@ -4089,13 +4149,15 @@
 
         /* ============ CHANGE D3 + D6: modal 圖縮放 + 平移 + 觸控手勢 ============ */
         const MODAL_ZOOM_SCALE = 2.5;
-        let modalZoom = { on: false, panX: 0, panY: 0, dragging: false };
+        /* CHANGE PINCH-ZOOM: 倍率改為連續值。點按仍是 2.5 倍，雙指可停在 1–4 倍之間。 */
+        const MODAL_ZOOM_MAX = 4;
+        let modalZoom = { on: false, scale: 1, panX: 0, panY: 0, dragging: false };
         function _modalImg() { return document.getElementById('modalImg'); }
 
         /* CHANGE P2-ZOOM: 可見提示文案與報讀器標籤共用同一組狀態來源 —
            三者（aria-pressed / aria-label / 可見提示）永遠同步，不會各說各話。 */
         const ZOOM_AFFORDANCE = {
-            out: { text: '＋ 點按細看',       label: ' — 點擊或按 Enter 放大檢視' },
+            out: { text: window.matchMedia('(pointer: coarse)').matches ? '＋ 點按或雙指放大' : '＋ 點按細看', label: ' — 點擊或按 Enter 放大檢視' },
             in:  { text: '拖曳移動・點按還原', label: ' — 已放大，可拖曳移動；點擊或按 Enter 還原' }
         };
         let modalZoomLabelBase = '典藏';
@@ -4115,7 +4177,7 @@
         function applyModalZoom() {
             const img = _modalImg(); if (!img) return;
             if (modalZoom.on) {
-                img.style.transform = `translate(${modalZoom.panX}px, ${modalZoom.panY}px) scale(${MODAL_ZOOM_SCALE})`;
+                img.style.transform = `translate(${modalZoom.panX}px, ${modalZoom.panY}px) scale(${modalZoom.scale})`;
                 img.classList.add('zoomed');
             } else {
                 img.style.transform = '';
@@ -4124,10 +4186,12 @@
             /* CHANGE P2-ZOOM: aria-pressed / aria-label / 可見提示三者一併同步 */
             syncModalZoomAffordance();
         }
-        function resetModalZoom() { modalZoom.on = false; modalZoom.panX = 0; modalZoom.panY = 0; modalZoom.dragging = false; modalZoomAffordanceState = null; applyModalZoom(); }
+        function resetModalZoom() { modalZoom.on = false; modalZoom.scale = 1; modalZoom.panX = 0; modalZoom.panY = 0; modalZoom.dragging = false; modalZoomAffordanceState = null; applyModalZoom(); }
         /* CHANGE ZOOM-POINT: 放大到點按的那個位置（原本固定放大中央），倍率 1.85 → 2.5，可拖到照片邊緣為止。 */
         function toggleModalZoom(point) {
+            endPhotoFlight();
             modalZoom.on = !modalZoom.on;
+            modalZoom.scale = modalZoom.on ? MODAL_ZOOM_SCALE : 1;
             modalZoom.panX = 0; modalZoom.panY = 0;
             if (modalZoom.on && point) {
                 const box = _modalImg().parentElement.getBoundingClientRect();
@@ -4140,8 +4204,8 @@
         function _clampModalPan() {
             const img = _modalImg(); if (!img) return;
             const fit = Math.min(img.offsetWidth / (img.naturalWidth || 1), img.offsetHeight / (img.naturalHeight || 1));
-            const maxX = Math.max(0, (img.naturalWidth * fit * MODAL_ZOOM_SCALE - img.offsetWidth) / 2);
-            const maxY = Math.max(0, (img.naturalHeight * fit * MODAL_ZOOM_SCALE - img.offsetHeight) / 2);
+            const maxX = Math.max(0, (img.naturalWidth * fit * modalZoom.scale - img.offsetWidth) / 2);
+            const maxY = Math.max(0, (img.naturalHeight * fit * modalZoom.scale - img.offsetHeight) / 2);
             modalZoom.panX = Math.max(-maxX, Math.min(maxX, modalZoom.panX));
             modalZoom.panY = Math.max(-maxY, Math.min(maxY, modalZoom.panY));
         }
@@ -4187,31 +4251,69 @@
                 document.addEventListener('mouseup', up);
             });
 
-            /* 觸控：放大態在圖上拖曳平移 */
-            let tsx = 0, tsy = 0, tbx = 0, tby = 0;
-            img.addEventListener('touchstart', (e) => {
-                if (!modalZoom.on) return;
-                const t = e.touches[0]; tsx = t.clientX; tsy = t.clientY; tbx = modalZoom.panX; tby = modalZoom.panY;
+            /* CHANGE PINCH-ZOOM: 觸控手勢 — 雙指縮放（以兩指中點為準），放大後單指拖曳。
+               手指數改變時重新取起點，抬起一指後可直接接著拖，照片不會跳動。 */
+            let gesture = null;
+            const beginGesture = (touches) => {
+                const box = img.parentElement.getBoundingClientRect();
+                const two = touches.length > 1;
+                const a = touches[0], b = two ? touches[1] : a;
+                gesture = {
+                    two,
+                    cx: box.left + box.width / 2, cy: box.top + box.height / 2,
+                    x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2,
+                    dist: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)),
+                    scale: modalZoom.scale, panX: modalZoom.panX, panY: modalZoom.panY
+                };
                 img.classList.add('panning');
-            }, { passive: true });
-            img.addEventListener('touchmove', (e) => {
-                if (!modalZoom.on) return;
-                const t = e.touches[0];
-                modalZoom.panX = tbx + (t.clientX - tsx); modalZoom.panY = tby + (t.clientY - tsy);
-                _clampModalPan(); applyModalZoom();
-                e.preventDefault();   /* 阻止頁面捲動並避免觸發下方 swipe */
+            };
+            img.addEventListener('touchstart', (e) => {
+                const touches = e.targetTouches;
+                if (touches.length > 1) {
+                    e.preventDefault();   /* 不讓瀏覽器縮放整頁 */
+                    endPhotoFlight();
+                } else if (!modalZoom.on) return;
+                beginGesture(touches);
             }, { passive: false });
-            img.addEventListener('touchend', () => { img.classList.remove('panning'); }, { passive: true });
+            img.addEventListener('touchmove', (e) => {
+                if (!gesture) return;
+                const touches = e.targetTouches;
+                if ((touches.length > 1) !== gesture.two) beginGesture(touches);
+                const a = touches[0], b = gesture.two ? touches[1] : a;
+                const x = (a.clientX + b.clientX) / 2, y = (a.clientY + b.clientY) / 2;
+                if (gesture.two) {
+                    const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+                    modalZoom.scale = Math.max(1, Math.min(MODAL_ZOOM_MAX, gesture.scale * dist / gesture.dist));
+                    modalZoom.on = modalZoom.scale > 1;
+                }
+                const ratio = modalZoom.scale / gesture.scale;
+                modalZoom.panX = x - gesture.cx - ratio * (gesture.x - gesture.cx - gesture.panX);
+                modalZoom.panY = y - gesture.cy - ratio * (gesture.y - gesture.cy - gesture.panY);
+                _clampModalPan(); applyModalZoom();
+                img.classList.add('panning');   /* 縮到 1 倍時 applyModalZoom 會移除，手勢未結束前要保留 */
+                if (e.cancelable) e.preventDefault();   /* 阻止頁面捲動 */
+            }, { passive: false });
+            const endGesture = (e) => {
+                if (!gesture) return;
+                if (e.targetTouches.length) { beginGesture(e.targetTouches); return; }
+                gesture = null;
+                img.classList.remove('panning');
+                if (modalZoom.scale < 1.08) resetModalZoom();   /* 幾乎沒放大就回到完整照片 */
+            };
+            img.addEventListener('touchend', endGesture, { passive: true });
+            img.addEventListener('touchcancel', endGesture, { passive: true });
 
             /* 觸控：未放大時於 modal 水平滑動切換藏品（左滑→下一件） */
             if (content) {
-                let sx = 0, sy = 0, sZoom = false, sInImageStage = false;
+                let sx = 0, sy = 0, sZoom = false, sMulti = false, sInImageStage = false;
                 content.addEventListener('touchstart', (e) => {
-                    const t = e.touches[0]; sx = t.clientX; sy = t.clientY; sZoom = modalZoom.on;
+                    /* CHANGE PINCH-ZOOM: 用過兩指的手勢不算滑動換件 */
+                    if (e.touches.length > 1) { sMulti = true; return; }
+                    const t = e.touches[0]; sx = t.clientX; sy = t.clientY; sZoom = modalZoom.on; sMulti = false;
                     sInImageStage = Boolean(e.target.closest('.modal-left'));
                 }, { passive: true });
                 content.addEventListener('touchend', (e) => {
-                    if (sZoom || modalZoom.on) return;   /* 放大態不切件 */
+                    if (sZoom || sMulti || modalZoom.on) return;   /* 放大態不切件 */
                     const t = e.changedTouches[0];
                     const dx = t.clientX - sx, dy = t.clientY - sy;
                     if (Math.abs(dx) > 40 && Math.abs(dy) < 30) {
@@ -4328,6 +4430,7 @@
             renderModalImage(true);
 
             overlay.classList.add('active');
+            if (!wasOpen) startPhotoFlight(trigger);
 
             /* CHANGE B3: modal focus trap — WCAG 2.1 SC 2.1.2
                收集 modal 內所有可聚焦元素，覆寫 Tab/Shift+Tab 讓焦點循環在 modal 內。
@@ -4390,6 +4493,7 @@
             if (!overlay.classList.contains('active') || overlay.classList.contains('closing')) return;
             /* CHANGE DETAIL-BACK: 由按鈕或 Esc 關閉時，把開啟時加入的歷史紀錄一併退掉 */
             if (!fromHistory && history.state && history.state.apModal) { modalBackPending = true; history.back(); }
+            endPhotoFlight();
             overlay.classList.add('closing');
             /* CHANGE B3 + P2-LIFE: remove focus trap + restore focus to triggering card */
             detachModalFocusTrap();
